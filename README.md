@@ -7,8 +7,6 @@ Adventure Guide for **Wrath of the Lich King 3.3.5a**: bosses, abilities and loo
 
 Copy this folder into `Interface/AddOns/`. It must be named **`EncounterJournal`**.
 
-No other addon is required. [!!!ClassicAPI](https://gitlab.com/Tsoukie/classicapi) is optional and its shims are used when present.
-
 
 
 ## Features
