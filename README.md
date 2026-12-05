@@ -39,9 +39,7 @@ Open the journal with the book button on the micro menu, `/ej`, or the key bindi
 
 ## To-do
 
-- **Model viewer:** the Model tab is disabled for now. Havent found a way to reliable load models. 
-
-- **Black Temple:** unfinished. Many ability sections are placeholders without name or text.
+- **Model viewer:** the Model tab is disabled for now. Havent found a way to reliable load models. Pretty sure its not possible without modifying the client 
   
 - **Upper Blackrock Spire:** bosses and loot are in; ability sections, boss lore and portraits are
    missing
