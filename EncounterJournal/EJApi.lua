@@ -26,7 +26,7 @@ local EJ = _G.EJ
 EJ.ej = EJ.ej or {}
 
 local S = { tier = nil, instance = nil, encounter = nil, difficulty = nil,
-            classFilter = 0, specFilter = 0, slotFilter = 0, search = nil, results = nil }
+            classFilter = 0, specFilter = 0, slotFilter = 15, search = nil, results = nil }
 
 -- Cata-era Map.dbc ids the DB2 rosters carry for revamped Classic dungeons; 3.3.5 uses the originals.
 local MAP_FIX = { [1004] = 189, [1007] = 289, [859] = 309 }   -- Scarlet Monastery, Scholomance, Zul'Gurub
@@ -85,7 +85,9 @@ local function index()
     if not mapToArea[map] then mapToArea[map] = area end
   end
 end
-EJ.ej.ResetApiIndex = function() byInst = nil end   -- after a data overlay is applied late
+local lootCache = {}
+-- after a data overlay is applied late, or the faction filter changed the loot lists
+EJ.ej.ResetApiIndex = function() byInst = nil; lootCache.key = nil end
 
 local function rootSection(enc)
   if enc.rootSection and enc.rootSection ~= 0 then return enc.rootSection end
@@ -241,28 +243,48 @@ function EJ_GetSectionInfo(sectionID)
 end
 
 -- ── Loot ───────────────────────────────────────────────────────────────────────────────────
-local lootCache = {}
+-- Retail Enum.ItemSlotFilterType -> the window's slot categories (EncounterPage.lua lootCategory).
+-- 15 = NoFilter. An item the client hasn't cached has no slot yet and counts as Other, like in
+-- the window.
+local SLOT_FILTER = { [0] = "INVTYPE_HEAD", "INVTYPE_NECK", "INVTYPE_SHOULDER", "INVTYPE_CLOAK",
+  "INVTYPE_CHEST", "INVTYPE_WRIST", "INVTYPE_HAND", "INVTYPE_WAIST", "INVTYPE_LEGS", "INVTYPE_FEET",
+  "MAINHAND", "OFFHAND", "INVTYPE_FINGER", "INVTYPE_TRINKET", "OTHER" }
+-- classID (ChrClasses.dbc) -> class tag for EJ.ej.ClassCanUse. The spec filter has no 3.3.5a
+-- equivalent and is ignored.
+local CLASS_TAG = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "DEATHKNIGHT", "SHAMAN",
+  "MAGE", "WARLOCK", nil, "DRUID" }
+local function passesFilters(id)
+  local slot, cls = SLOT_FILTER[S.slotFilter], CLASS_TAG[S.classFilter]
+  if not slot and not cls then return true end
+  local _, _, _, _, _, itemType, itemSubType, _, equipLoc = GetItemInfo(id)
+  if slot and EJ.ej.LootCategory and EJ.ej.LootCategory(equipLoc or "") ~= slot then return false end
+  if cls and EJ.ej.ClassCanUse and not EJ.ej.ClassCanUse(cls, equipLoc, itemType, itemSubType) then return false end
+  return true
+end
 local function lootList()
   index()
   local inst = byInst[S.instance or 0]
   if not inst then return {} end
   local diff = currentDifficulty(inst)
-  local key = (S.encounter or 0) .. ":" .. inst.id .. ":" .. tostring(diff) .. ":" .. tostring(S.slotFilter)
-  if lootCache.key == key then return lootCache.list end
+  local key = (S.encounter or 0) .. ":" .. inst.id .. ":" .. tostring(diff) .. ":" .. tostring(S.slotFilter) .. ":" .. tostring(S.classFilter)
+  -- With a slot/class filter active the list depends on which items are cached, so it is only
+  -- reused for a second (one caller's index loop), then rebuilt.
+  local filtered = SLOT_FILTER[S.slotFilter] or CLASS_TAG[S.classFilter]
+  if lootCache.key == key and not (filtered and GetTime() - (lootCache.t or 0) > 1) then return lootCache.list end
   local list, seen = {}, {}
   local encs = S.encounter and byEnc[S.encounter] and { byEnc[S.encounter] } or (inst.encounters or {})
   for _, enc in ipairs(encs) do
     for _, e in ipairs(enc.loot or {}) do
       local id = (type(e) == "table") and e.id or e
       local d  = (type(e) == "table") and e.diff or 0
-      if id and not seen[id] and (not d or d == 0 or bit.band(d, bit.lshift(1, diff)) ~= 0) then
+      if id and not seen[id] and (not d or d == 0 or bit.band(d, bit.lshift(1, diff)) ~= 0) and passesFilters(id) then
         seen[id] = true
         list[#list + 1] = { id = id, encID = enc.id, pct = (type(e) == "table") and e.pct or 0,
                             name = (type(e) == "table") and e.name or nil }
       end
     end
   end
-  lootCache.key, lootCache.list = key, list
+  lootCache.key, lootCache.list, lootCache.t = key, list, GetTime()
   return list
 end
 local function resolveLoot(e)
@@ -291,11 +313,11 @@ end
 function EJ_IsLootListOutOfDate() return false end
 function EJ_GetNumEncountersForLootByIndex() return 1 end
 function EJ_GetLootFilter() return S.classFilter, S.specFilter end
-function EJ_SetLootFilter(classID, specID) S.classFilter, S.specFilter = classID or 0, specID or 0 end
-function EJ_ResetLootFilter() S.classFilter, S.specFilter = 0, 0 end
+function EJ_SetLootFilter(classID, specID) S.classFilter, S.specFilter = classID or 0, specID or 0; lootCache.key = nil end
+function EJ_ResetLootFilter() S.classFilter, S.specFilter = 0, 0; lootCache.key = nil end
 function EJ_GetSlotFilter() return S.slotFilter end
-function EJ_SetSlotFilter(f) S.slotFilter = f or 0; lootCache.key = nil end
-function EJ_ResetSlotFilter() S.slotFilter = 0; lootCache.key = nil end
+function EJ_SetSlotFilter(f) S.slotFilter = f or 15; lootCache.key = nil end
+function EJ_ResetSlotFilter() S.slotFilter = 15; lootCache.key = nil end
 
 -- ── Difficulty ─────────────────────────────────────────────────────────────────────────────
 function EJ_SetDifficulty(d) S.difficulty = tonumber(d); lootCache.key = nil end
@@ -317,30 +339,13 @@ end
 local function runSearch(text)
   local out = {}
   local needle = (text or ""):lower()
-  if #needle < 2 then return out end
-  index()
-  for _, inst in ipairs(instances()) do
-    if (inst.name or ""):lower():find(needle, 1, true) then
-      out[#out + 1] = { inst.id, 1, 0, inst.id, nil, nil }
-    end
-    for _, enc in ipairs(inst.encounters or {}) do
-      if (enc.name or ""):lower():find(needle, 1, true) then
-        out[#out + 1] = { enc.id, 2, 0, inst.id, enc.id, nil }
-      end
-      for _, s in ipairs(enc.sections or {}) do
-        if (s.title or ""):lower():find(needle, 1, true) then
-          out[#out + 1] = { s.id, 3, 0, inst.id, enc.id, nil }
-        end
-      end
-      for _, e in ipairs(enc.loot or {}) do
-        local id = (type(e) == "table") and e.id or e
-        local nm = (type(e) == "table") and e.name or nil
-        if not nm and id and EJ.ej.ITEM_INFO and EJ.ej.ITEM_INFO[id] then nm = EJ.ej.ITEM_INFO[id][1] end
-        if nm and nm:lower():find(needle, 1, true) then
-          out[#out + 1] = { id, 4, 0, inst.id, enc.id, nil }
-        end
-      end
-    end
+  if #needle < 2 or not EJ.ej.Search then return out end
+  -- the search box's index (Search.lua): one place that decides what is searchable
+  local STYPE = { instance = 1, boss = 2, ability = 3, loot = 4 }
+  for _, e in ipairs(EJ.ej.Search(needle)) do
+    local instID, encID = e.inst and e.inst.id, e.enc and e.enc.id
+    local id = (e.type == "instance" and instID) or (e.type == "boss" and encID) or e.id
+    out[#out + 1] = { id, STYPE[e.type], 0, instID, encID, nil }
   end
   return out
 end

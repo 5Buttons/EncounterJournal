@@ -14,7 +14,7 @@
 -- the secure key toggle works in combat without Era's ShowUIPanel taint gate.
 --
 -- 2026-09-05 (visual parity with the DragonUI_NewEra journal): retail rock body fill (374155,
--- untinted), black inset well, Dragonflight metal Dungeons/Raids tabs (Core/Tabs.lua), RedButton
+-- untinted), black inset well, Dragonflight metal Dungeons/Raids tabs (Core/Widgets.lua), RedButton
 -- close, the grid page pinned above the inset's own border pieces, an EXPANSION-TIER selector in
 -- place of the old continent/"All" filter (so the tier art behind the grid always matches what's
 -- listed — the old "All" showed Classic art over Wrath dungeons), square-icon-aware splash crops,
@@ -33,7 +33,11 @@ local function userScale()
   if not s or s < 0.5 or s > 2 then return 1 end
   return s
 end
-local function pinScale(f) EJ.FrameUtil.PinPixelPerfect(f, userScale()) end
+local placeDefault   -- defined with the window-position helpers below
+local function pinScale(f)
+  EJ.FrameUtil.PinPixelPerfect(f, userScale())
+  if not (EJ.db and EJ.db.ejWindow) and placeDefault then placeDefault(f) end
+end
 
 -- ── Expansion tiers ──────────────────────────────────────────────────────────────────────────
 -- Each instance belongs to exactly one tier (vanilla_data → 1, tbc_data marks `_tbc` → 2,
@@ -68,8 +72,8 @@ end
 local function classicSkin() return EJ.skin and EJ.skin.Is(EJ.skin.CLASSIC) end
 
 -- Inset (recessed content well). retail: TOPRIGHT(-4,-60) BOTTOMLEFT(4,5). The thin gold inner
--- border is our nineslice "InsetFrameTemplate" layout (Core/NineSlice.lua, retail inner-trim
--- atlases in Core/AtlasData.lua); the fill is the near-black well the journal sits the tier art
+-- border is our nineslice "InsetFrameTemplate" layout (Core/Art.lua, retail inner-trim
+-- atlases in Core/Art.lua); the fill is the near-black well the journal sits the tier art
 -- in. Same in both skins.
 local function buildInset(f)
   local inset = CreateFrame("Frame", "EJ_EncounterJournalInset", f)
@@ -87,7 +91,7 @@ end
 -- (portrait ring, title bar, corners, side tiles), rock Bg, TopTileStreaks, title and the native
 -- red-square close button. Rebuilt piece for piece from Blizzard's 4.x PortraitFrameTemplate
 -- (same anchors and sizes) over our own copies of the art (Art/Frame/Classic, atlases
--- "classic-*" in Core/AtlasData.lua), so it needs no template library.
+-- "classic-*" in Core/Art.lua), so it needs no template library.
 local function buildClassicChrome(f)
   local function piece(layer, sub, atlas, w, h)
     local t = f:CreateTexture(nil, layer, nil, sub)
@@ -159,13 +163,13 @@ local function buildClassicChrome(f)
   buildInset(f)
 end
 
--- Window chrome, DRAGONFLIGHT skin — the NewEra recipe: rock body + TopTileStreaks + metal
--- nineslice (our PortraitFrameTemplate layout over the real retail sheets Core/AtlasData.lua
+-- Window chrome, DRAGONFLIGHT skin: rock body + TopTileStreaks + metal
+-- nineslice (our PortraitFrameTemplate layout over the real retail sheets Core/Art.lua
 -- registers) + round portrait + title band + RedButton close + the black inset well.
 local function buildChrome(f)
   if classicSkin() then return buildClassicChrome(f) end
   -- 0. Body fill — the retail UI-Background-Rock (FDID 374155) shipped under Art\Common and
-  -- registered by Core/AtlasData.lua; drawn untinted (the "modern grey" every NewEra window has).
+  -- registered by Core/Art.lua; drawn untinted.
   -- BACKGROUND sublevel -6, TOPLEFT(4,-21)/BOTTOMRIGHT(0,0): the metal border covers the edges at
   -- OVERLAY, and a wider inset left a see-through gap at the sides. Falls back to the classic
   -- rock tile, then to a flat dark fill.
@@ -200,7 +204,7 @@ local function buildChrome(f)
   -- illusion is baked into the TGA's alpha; see README "How the chrome is built").
   local portrait = f:CreateTexture(nil, "ARTWORK")
   portrait:SetTexture(ART_EJ .. "ui-ej-portraiticon-round.tga")
-  EJ.portrait.ApplyCutout(portrait, f, { size = 60, anchor = { "TOPLEFT", -4, 6 }, mask = false })
+  EJ.panelchrome.PlacePortrait(portrait, f, 60, -4, 6)
   f.Portrait = portrait
 
   -- 3. Title band.
@@ -215,7 +219,7 @@ local function buildChrome(f)
   f.TitleContainer = tc
   EJ.panelchrome.SetTitle(f, ADVENTURE_JOURNAL or "Adventure Guide")
 
-  -- 4. Close button — RedButton-Exit-2x (Core/AtlasData.lua + Art\Common); the helper keeps the
+  -- 4. Close button — RedButton-Exit-2x (Core/Art.lua + Art\Common); the helper keeps the
   -- native X if that art is missing. Raised above the nineslice so the metal corner can't eclipse it.
   local close = CreateFrame("Button", "EJ_EncounterJournalCloseButton", f, "UIPanelCloseButton")
   close:SetPoint("TOPRIGHT", f, "TOPRIGHT", 1, 0)
@@ -258,7 +262,7 @@ local function buildInstanceSelect(f)
 
   -- Expansion-tier dropdown. The classic UIDropDownMenu art carries ~16px of side padding, so
   -- the anchor compensates vs retail's (-24,-10).
-  if not InCombatLockdown() and EJ.dropdown and EJ.dropdown.New then
+  do
     local dd = EJ.dropdown.New(page, "EJ_EncounterJournalExpansionDropdown", { width = 160 })
     dd:SetPoint("TOPRIGHT", page, "TOPRIGHT", -8, -8)
     page.ExpansionDropdown = dd
@@ -408,7 +412,7 @@ local function buildInstanceSelect(f)
   end
 
   -- Dungeons / Raids bottom tabs — classic CharacterFrameTabButtonTemplate reskinned to the
-  -- Dragonflight metal tabs (Core/Tabs.lua; falls back to the classic art when the sheet is
+  -- Dragonflight metal tabs (Core/Widgets.lua; falls back to the classic art when the sheet is
   -- absent). Art/height/level are driven by hand (EJ.tabs.SetActive) rather than
   -- PanelTemplates_SelectTab, which re-anchors text and heights against the custom sizing.
   local dunTab = CreateFrame("Button", "EJ_EJDungeonsTab", f, "CharacterFrameTabButtonTemplate")
@@ -429,8 +433,7 @@ local function buildInstanceSelect(f)
   local function sizeTab(tab)
     -- the classic pieces have a fixed-width Middle that only PanelTemplates_TabResize stretches
     if not reskinned and PanelTemplates_TabResize then PanelTemplates_TabResize(tab, 0)
-    elseif EJ.tabs and EJ.tabs.SizeToText then EJ.tabs.SizeToText(tab)
-    elseif EJ.tabs and EJ.tabs.ResizeTabMinimum then EJ.tabs.ResizeTabMinimum(tab) end
+    else EJ.tabs.SizeToText(tab) end
   end
   local function rechainTabs()
     dunTab:ClearAllPoints();  dunTab:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 11, 2)
@@ -489,31 +492,31 @@ local function buildInstanceSelect(f)
 end
 
 -- ── Window position (draggable; persisted) ────────────────────────────────────────────────────
--- The retail journal is manager-positioned; NewEra made it draggable and remembers where you put
--- it. Once dragged, the window leaves the panel row (Core/PanelManager.lua MarkUserPlaced) and
--- opens at the saved point until `/ej resetpos`.
+-- Opens in the retail left UIPanel slot (16, -116 in UIParent units) until the player drags it;
+-- after that it opens at the saved point until `/ej resetpos`. Only the journal itself is ever
+-- positioned — Blizzard's own windows are left alone.
+function placeDefault(f)   -- the local declared above pinScale
+  local s = f:GetScale() or 1
+  f:ClearAllPoints()
+  f:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 16 / s, -116 / s)   -- offsets are in the frame's scaled units
+end
 function EJ.ej.SavePosition(f)
   if not (f and EJ.db) then return end
   local p, _, rp, x, y = f:GetPoint(1)
   if not p then return end
   EJ.db.ejWindow = { point = p, relPoint = rp or p, x = x or 0, y = y or 0 }
-  if EJ.panelmgr and EJ.panelmgr.MarkUserPlaced then EJ.panelmgr.MarkUserPlaced(f) end
 end
 function EJ.ej.RestorePosition(f)
   local t = EJ.db and EJ.db.ejWindow
-  if not (f and t and t.point) then return false end
+  if not (f and t and t.point) then placeDefault(f); return false end
   f:ClearAllPoints()
   f:SetPoint(t.point, UIParent, t.relPoint or t.point, t.x or 0, t.y or 0)
-  if EJ.panelmgr and EJ.panelmgr.MarkUserPlaced then EJ.panelmgr.MarkUserPlaced(f) end
   return true
 end
 function EJ.ej.ResetPosition()
   if EJ.db then EJ.db.ejWindow = nil end
   local f = EJ.ej.frame
-  if not f then return end
-  if EJ.panelmgr and EJ.panelmgr.ClearUserPlaced then EJ.panelmgr.ClearUserPlaced(f) end
-  f:ClearAllPoints(); f:SetPoint("CENTER")
-  if f:IsShown() and EJ.panelmgr and EJ.panelmgr.ScheduleReflow then EJ.panelmgr.ScheduleReflow() end
+  if f then placeDefault(f) end
 end
 
 -- Build + toggle
@@ -530,8 +533,7 @@ local function build()
   EJ.FrameUtil.WirePanelSounds(frame, "igCharacterInfoOpen", "igCharacterInfoClose")
   frame:EnableMouse(true)       -- panel: swallow clicks so they don't fall through
   frame:SetClampedToScreen(true)
-  -- Drag anywhere on the body (child buttons keep their own clicks). Installed BEFORE the panel
-  -- manager registers, so nothing it hooks is discarded by these SetScripts.
+  -- Drag anywhere on the body (child buttons keep their own clicks).
   frame:SetMovable(true)
   frame:RegisterForDrag("LeftButton")
   frame:SetScript("OnDragStart", function(self) self:StartMoving() end)
@@ -539,7 +541,6 @@ local function build()
     self:StopMovingOrSizing()
     EJ.ej.SavePosition(self)
   end)
-  if EJ.panelmgr then EJ.panelmgr.Register(frame) end   -- retail UIPanel slot (left); see Core/PanelManager
   -- micro button stays pushed while open, like Blizzard's
   frame:HookScript("OnShow", function()
     if EJ.ej._microButton then EJ.ej._microButton:SetButtonState("PUSHED", 1) end
@@ -747,7 +748,7 @@ if _G.SlashCmdList then
     -- `/ej model [x|y|z|facing|scale <n> | global <n> | path <file>|clear | display <id>|clear |
     --  reset]` — live-tune the currently shown boss model (persisted per display ID; see
     -- EJ.ej.ModelTune in EncounterPage.lua).
-    if cmd == "model" and EJ.ej.ModelTune then
+    if cmd == "model" and EJ.ej.MODEL_TAB_ENABLED and EJ.ej.ModelTune then
       local sub, val = string.match(msg or "", "^%s*%S+%s+(%S+)%s*(.-)%s*$")
       EJ.ej.ModelTune(sub and string.lower(sub) or nil, tonumber(val), val)
       return
@@ -773,7 +774,9 @@ if _G.SlashCmdList then
         cf:AddMessage("|cff66ccffEncounterJournal|r commands:")
         cf:AddMessage("  |cffffd200/ej|r — toggle the journal")
         cf:AddMessage("  |cffffd200/ej scale <0.5-2.0>|r — window size (drag the window to move it; |cffffd200/ej resetpos|r puts it back)")
-        cf:AddMessage("  |cffffd200/ej model x|y|z|facing|scale <n> · global <n> · npc <id> · path <file> · display <id> · mode creature|file|auto|display · reset|r — tune the shown boss model (mouse wheel over the model = zoom, drag = rotate)")
+        if EJ.ej.MODEL_TAB_ENABLED then
+          cf:AddMessage("  |cffffd200/ej model x|y|z|facing|scale <n> · global <n> · npc <id> · path <file> · display <id> · mode creature|file|auto|display · reset|r — tune the shown boss model (mouse wheel over the model = zoom, drag = rotate)")
+        end
         cf:AddMessage("  |cffffd200/ej skin dragonflight|classic|r — DragonUI look or the MoP Classic look (reloads)")
         cf:AddMessage("  |cffffd200/ej faction auto|all|r — only your faction's bosses/loot (auto) or both")
       end
@@ -795,24 +798,22 @@ end
 
 -- Boot: build the window + add the micro button at login. Each is isolated in its own pcall so a
 -- failure in one can't suppress the other (or the file-scope openers above); errors are printed
--- to chat instead of vanishing (EJ.Log isn't shipped here). Re-pin on scale changes.
-EJ.modules.Register("EncounterJournal", {
-  default = true, label = "Encounter Journal", category = "Windows",
-  desc = "The Adventure Guide: bosses, abilities, and loot for classic dungeons and raids. Turning this off removes it; the classic game has none.",
-  events = { "PLAYER_LOGIN", "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED" },
-  onBoot = function(ev)
-    if ev == "PLAYER_LOGIN" then
-      local function report(tag, fn)
-        local ok, err = pcall(fn)
-        if not ok and _G.DEFAULT_CHAT_FRAME then
-          _G.DEFAULT_CHAT_FRAME:AddMessage("|cffff5555EncounterJournal " .. tag .. " error:|r " .. tostring(err))
-        end
+-- to chat instead of vanishing. Re-pin (and re-place) on resolution changes.
+local boot = CreateFrame("Frame")
+boot:RegisterEvent("PLAYER_LOGIN")
+boot:RegisterEvent("DISPLAY_SIZE_CHANGED")
+boot:SetScript("OnEvent", function(_, ev)
+  if ev == "PLAYER_LOGIN" then
+    local function report(tag, fn)
+      local ok, err = pcall(fn)
+      if not ok and _G.DEFAULT_CHAT_FRAME then
+        _G.DEFAULT_CHAT_FRAME:AddMessage("|cffff5555EncounterJournal " .. tag .. " error:|r " .. tostring(err))
       end
-      if EJ.ej.ApplyFaction then report("faction", EJ.ej.ApplyFaction) end   -- before build: prunes the data the window reads
-      report("microbutton", setupMicroButton)
-      report("build", build)
-    elseif frame then
-      pinScale(frame)
     end
-  end,
-})
+    if EJ.ej.ApplyFaction then report("faction", EJ.ej.ApplyFaction) end   -- before build: prunes the data the window reads
+    report("microbutton", setupMicroButton)
+    report("build", build)
+  elseif frame then
+    pinScale(frame)
+  end
+end)

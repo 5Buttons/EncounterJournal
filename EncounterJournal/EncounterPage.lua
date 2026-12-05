@@ -20,9 +20,15 @@ local function sliceTex(parent, slice, layer, setSize)
   return t
 end
 
--- Model tab switch. OFF for now: many boss models render broken on 3.3.5a (humanoids above all —
--- see the model-loading notes), so the tab is greyed out and unclickable. The model code below
--- stays intact; flip this to true to bring the tab back.
+-- Model tab switch. OFF for good unless a client patch or server module becomes an option — the
+-- 3.3.5a client can't render boss models reliably from an addon (verified in the wowdecomp source):
+--   * Model:SetDisplayInfo does not exist on 3.3.5a (every call below fails silently in pcall).
+--   * SetCreature(npc) only reads creaturecache.wdb and never queries the server (nil callback),
+--     so uncached bosses stay empty no matter how often it is retried.
+--   * SetCreature only applies monster skins (texture slots 11-13), never CreatureDisplayInfoExtra,
+--     so humanoid bosses render as a bare base body even when cached.
+--   * SetModel(path) loads untextured models, and only from MPQs (loose .m2 files are not read).
+-- The model code below stays intact; flip this to true to bring the tab back.
 EJ.ej.MODEL_TAB_ENABLED = false
 
 local function makeTab(parent, id, iconSel, iconUnsel, tip)
@@ -686,9 +692,11 @@ end
 -- never streams a refresh — baked name/quality show immediately, but the real icon/link stay
 -- blank until the client caches the item. We DON'T background-poll; instead loadLootItem() is
 -- called on a row CLICK (AtlasLoot-style): it requests the item and does a few short repaints
--- bounded by THAT item resolving. warmLoot() is a BOUNDED batch warm used only when a class filter
--- is active (the filter needs item types). Forward-declared so earlier functions can call them.
-local loadLootItem, warmLoot
+-- bounded by THAT item resolving. Forward-declared so earlier functions can call it.
+-- queryTicket identifies the running "Load all items" batch (EJ.ej.QueryLootPage); bumping it stops
+-- that batch.
+local loadLootItem
+local queryTicket = 0
 -- Loot row = retail EncounterItemTemplate (EJ.xml:1078-1129): 321x45, icon 42x42 TOPLEFT(2,-2),
 -- name top, slot bottom-left, armor/weapon type bottom-right, UI-EJ-LootFrame row bg, quality
 -- WhiteIconFrame border. Icon/row hover → item tooltip.
@@ -701,7 +709,7 @@ local function lootRow(lf, i)
   r.bg:SetSize(321, 45); r.bg:SetPoint("LEFT", r, "LEFT", 0, 0)
   r.icon = r:CreateTexture(nil, "ARTWORK"); r.icon:SetSize(42, 42); r.icon:SetPoint("TOPLEFT", r, "TOPLEFT", 2, -2)
   -- rarity border: MUST be the shipped BLP — the client path Interface\Common\WhiteIconFrame
-  -- is 4.x+ and renders nothing on 3.3.5 (see Core/ItemButton.lua WHITE_FRAME).
+  -- is 4.x+ and renders nothing on 3.3.5 (see EJ.itembtn.WHITE_FRAME in Core/Core.lua).
   r.iconBorder = r:CreateTexture(nil, "OVERLAY")
   r.iconBorder:SetTexture((EJ.itembtn and EJ.itembtn.WHITE_FRAME) or "Interface\\Common\\WhiteIconFrame")
   r.iconBorder:SetAllPoints(r.icon); r.iconBorder:Hide()
@@ -938,6 +946,7 @@ local function lootCategory(equipLoc)
   end
   return "OTHER"
 end
+EJ.ej.LootCategory = lootCategory   -- EJApi.lua's slot filter uses the same buckets
 
 -- Does a loot row pass the encounter-page difficulty selection? `d` is the extract_ej.py bitmask
 -- (bit b set = drops on bucket b); 0/nil = no difficulty data → always shown.
@@ -1000,8 +1009,15 @@ local function renderLoot(boss, preserveScroll)
   local bossID = boss and boss.id
   if not bossID and items == info.lootSource then bossID = info.lootBossID end
   info.lootBossID = bossID
-  -- Remember the list currently shown so the on-demand repaints (loadLootItem / warmLoot) re-render
-  -- THIS view as items resolve — both the boss page and the instance-landing aggregate.
+  -- A different list (another boss, or the instance aggregate) stops a running "Load all items"
+  -- batch: it belongs to the previous page, and its busy state would keep this page's button hidden.
+  if items ~= info.lootSource then
+    queryTicket = queryTicket + 1
+    local b = info.content.lootLoadAll
+    if b and b._ejBusy then b._ejBusy = nil; b:SetText("Load all items"); b:Enable() end
+  end
+  -- Remember the list currently shown so the on-demand repaints (loadLootItem) re-render THIS view
+  -- as items resolve — both the boss page and the instance-landing aggregate.
   info.lootSource = items
   -- Difficulty selection is ENCOUNTER-PAGE-WIDE: refreshView owns the bucket list
   -- (per-instance via EJ.ej.InstanceDiffBuckets), the selection default and the dropdown
@@ -1018,8 +1034,8 @@ local function renderLoot(boss, preserveScroll)
 
   -- Resolve + filter, in data order (a flat list, like retail's). Baked name/quality
   -- (AtlasLoot-style) show immediately; the real icon/link only appear once the client caches the
-  -- item. We DON'T background-poll — GetItemInfo already pings the server passively, and a click
-  -- on the row (loadLootItem) force-caches + repaints on demand.
+  -- item. GetItemInfo never asks the server on 3.3.5a, so an item only loads when it is requested:
+  -- a right-click on the row (loadLootItem) or "Load all items" (EJ.ej.QueryLootPage).
   -- Grouped loot (LootData.lua, per boss): ungrouped rows first, then each group under its own
   -- sub-header, which only appears when at least one of its rows survives the filters. The
   -- instance-landing aggregate (no boss id) stays flat.
@@ -1118,16 +1134,12 @@ local function renderLoot(boss, preserveScroll)
   -- Reset scroll only when switching into a fresh view; a streaming re-render keeps the
   -- user's place (otherwise every item that arrives would snap the list back to the top).
   if not preserveScroll and lf:GetParent().SetVerticalScroll then lf:GetParent():SetVerticalScroll(0) end
-  -- The class filter needs each item's type (GetItemInfo), so when a specific class is selected we
-  -- warm the list ONCE (bounded — see warmLoot), letting uncached rows classify. "All Classes"
-  -- needs no item data → stays pure click-to-load.
-  if cls ~= "ALL" and anyUncached and warmLoot then warmLoot() end
 end
 
 -- On-demand item loader (AtlasLoot-style, triggered by a row CLICK — no background polling). 3.3.5
 -- has no GET_ITEM_INFO_RECEIVED, and the item arrives from the server a moment after the request,
 -- so we do a few SHORT delayed repaints bounded by THIS item resolving (or ~2s), then stop.
--- Issue the server item query for one id (EJ.RequestItem, Core/Compat.lua: a hidden-tooltip
+-- Issue the server item query for one id (EJ.RequestItem, Core/Core.lua: a hidden-tooltip
 -- SetHyperlink — AtlasLoot's mechanism — plus ClassicAPI's RequestLoadItemDataByID when loaded).
 -- The answer lands in the item cache a moment later; there is no event for it on this client, so
 -- callers repaint on a timer.
@@ -1152,7 +1164,6 @@ end
 -- Query Server button does the same with a 30ms busy-wait; rapid-fire item queries are what gets
 -- people disconnected, hence the spacing), repainting every 10 items and at the end. A new page or
 -- a second click supersedes a running batch.
-local queryTicket = 0
 function EJ.ej.QueryLootPage()
   local info = EJ.ej.frame and EJ.ej.frame.encounter and EJ.ej.frame.encounter.info
   local items = info and info.lootSource
@@ -1192,26 +1203,9 @@ function EJ.ej.QueryLootPage()
   step()
 end
 
--- BOUNDED batch warm for the CLASS filter (which needs each item's type). GetItemInfo in renderLoot
--- already pings the server; this re-renders the open list a FEW times (~1.2s total) so the freshly
--- cached items classify, then STOPS. Not the continuous poller — it self-limits to `ticks` runs.
-local warming
-warmLoot = function()
-  if warming then return end
-  warming = true
-  local ticks = 3
-  local function tick()
-    ticks = ticks - 1
-    local inf = EJ.ej.frame and EJ.ej.frame.encounter and EJ.ej.frame.encounter.info
-    if inf and inf.selectedTab == 2 and inf.lootSource then renderLoot({ loot = inf.lootSource }, true) end
-    if ticks > 0 then EJ.After(0.4, tick) else warming = false end
-  end
-  EJ.After(0.3, tick)
-end
-
 -- NOTE: no GET_ITEM_INFO_RECEIVED watcher — that event is MoP+ and NEVER fires on 3.3.5a
 -- (a dead handler shipped here until 2026-07). Uncached items refresh through the baked
--- name/quality fallback + click-to-load (loadLootItem) + the bounded warmLoot() batch above.
+-- name/quality fallback + click-to-load (loadLootItem) + "Load all items" (QueryLootPage).
 
 -- Display a creature in the model area on the native 3.3.5 PlayerModel (no ModelScene on
 -- 3.3.5a). We frame the creature by hand: SetDisplayInfo loads it, then SetPosition(x,y,z) +
@@ -2036,9 +2030,10 @@ function EJ.ej.BuildEncounterPage(f)
   enc._ejBuilt = true
   -- pcall each: a failure in one panel must not skip the other (a buildInfoPanel error was
   -- skipping the lore-panel build → blank landing artwork).
-  local okI = pcall(buildInfoPanel, enc)   -- info first = book backdrop; lore layers on the right
-  local okL = pcall(buildLorePanel, enc)
-  if not (okI and okL) and EJ.Log then EJ.Log("EJ", "BuildEncounterPage: info=%s lore=%s", tostring(okI), tostring(okL)) end
+  local okI, errI = pcall(buildInfoPanel, enc)   -- info first = book backdrop; lore layers on the right
+  local okL, errL = pcall(buildLorePanel, enc)
+  if not okI then geterrorhandler()(errI) end
+  if not okL then geterrorhandler()(errL) end
   -- retail layers instance ABOVE info: $parentInfo has useParentLevel="true" (= enc's level),
   -- $parentInstanceFrame does not (= enc+1). As plain CreateFrame children both default to
   -- enc+1 → equal sibling levels draw non-deterministically (symptom: the lore landing

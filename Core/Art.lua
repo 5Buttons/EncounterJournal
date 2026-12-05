@@ -1,32 +1,56 @@
--- Core/AtlasData.lua — atlas COORDS + shipped-sheet registration for every chrome piece the
--- journal draws: the Dragonflight metal panel tabs, the RedButton close button, the
--- MinimalScrollBar family, the InsetFrameTemplate inner trim, the retail UI-Background-Rock body
--- fill, and the window frame art of both skins (end of file).
+-- Core/Art.lua — the journal's chrome art: shipped texture sheets, the atlas table (retail atlas
+-- nickname → sheet + texcoords), the nine-slice window borders, the window title, the RedButton
+-- close button and the round portrait.
 --
--- Core/Texture.lua's EJ.tex.SetAtlas consults the global EJ_ATLAS table FIRST (lowercase atlas
--- name → { file=<FDID>, left, right, top, bottom, width, height }) and only then falls through to
--- ClassicAPI's C_Texture registry. Until this file existed EJ_ATLAS was nil in the standalone port,
--- so every one of these atlases silently missed and the chrome fell back to the classic 3.3.5 art
--- (wooden tabs, round X, stock scrollbar). The coordinates are transcribed from
--- DragonUI_NewEra/core/NineSliceLayouts.lua (itself from NewEra's generated AtlasData), and the
--- backing sheets ship under Art\Common\ (copied from the same source). Loads right after
--- Core/Texture.lua and before every consumer (NineSlice, PanelChrome, ScrollbarReskin, Tabs).
+-- 3.3.5a has no atlas system and Texture:SetTexture cannot read a FileDataID (it draws the red
+-- "missing" square), so every retail piece the journal draws is a BLP shipped under Art\ and
+-- addressed through EJ.tex.SetAtlas below.
 
 EJ = EJ or {}
-EJ_ATLAS = EJ_ATLAS or {}
+EJ.tex = EJ.tex or {}
+
+-- FileDataID → shipped BLP path. Filled by this file and by EncounterJournal\Assets.lua.
+EJ.tex.localFiles = EJ.tex.localFiles or {}
+function EJ.tex.RegisterLocal(fdid, path)
+  EJ.tex.localFiles[fdid] = path
+end
+
+-- Atlas table: lowercase nickname → { file = FDID | path = BLP path, left, right, top, bottom,
+-- width, height }.
+local ATLAS = {}
+local function reg(tbl)
+  for name, info in pairs(tbl) do ATLAS[name:lower()] = info end
+end
+
+-- The raw entry for an atlas nickname, or nil.
+function EJ.tex.AtlasEntry(name)
+  return name and ATLAS[name:lower()] or nil
+end
+
+-- Apply an atlas nickname to a texture. Returns true on success. A miss leaves the texture
+-- untouched (callers keep their native art). When !!!ClassicAPI is loaded, atlases registered in
+-- its C_Texture table are used as a fallback (its names are case-sensitive).
+function EJ.tex.SetAtlas(tex, name, useAtlasSize)
+  if not (tex and name) then return false end
+  local entry = ATLAS[name:lower()]
+  if not entry then
+    if tex.SetAtlas and C_Texture and C_Texture.GetAtlasExists and C_Texture.GetAtlasExists(name) then
+      tex:SetAtlas(name, useAtlasSize)
+      return true
+    end
+    return false
+  end
+  local source = entry.path or EJ.tex.localFiles[entry.file]
+  if type(source) ~= "string" then return false end   -- sheet not shipped: a raw FDID renders red
+  tex:SetTexture(source)
+  tex:SetTexCoord(entry.left, entry.right, entry.top, entry.bottom)
+  if useAtlasSize and entry.width and entry.height then
+    tex:SetSize(entry.width, entry.height)
+  end
+  return true
+end
 
 local COMMON = "Interface\\AddOns\\EncounterJournal\\Art\\Common\\"
-
-local function reg(tbl)
-  for name, info in pairs(tbl) do EJ_ATLAS[name:lower()] = info end
-end
-
--- Resolve an atlas entry (our table only). Used by the tab reskin + the close button, which need
--- the raw rect to drive Button:SetXTexture(path) + GetXTexture():SetTexCoord on 3.3.5a.
-function EJ.tex.AtlasEntry(name)
-  return name and EJ_ATLAS[name:lower()] or nil
-end
-
 -- ---------------------------------------------------------------------------------------------
 -- Shipped sheets (FDID → local BLP). Every atlas below points at one of these.
 -- ---------------------------------------------------------------------------------------------
@@ -57,7 +81,7 @@ reg({
 })
 
 -- ---------------------------------------------------------------------------------------------
--- RedButton close-button family (sheet 4698972) — Core/PanelChrome.lua ModernizeCloseButton.
+-- RedButton close-button family (sheet 4698972) — ModernizeCloseButton below.
 -- 7-col x 3-row grid of 36x38 cells: row1 normal / row2 disabled / row3 pressed; col2 = Exit,
 -- col4 = Highlight.
 -- ---------------------------------------------------------------------------------------------
@@ -69,7 +93,7 @@ reg({
 })
 
 -- ---------------------------------------------------------------------------------------------
--- Dragonflight metal panel tabs (sheet 4707839) — Core/Tabs.lua. "tab" = inactive (36 tall),
+-- Dragonflight metal panel tabs (sheet 4707839) — Core/Widgets.lua tabs. "tab" = inactive (36 tall),
 -- "activetab" = the selected gold tab (42 tall). The `_` centers are 1px-wide horizontal tiles.
 -- ---------------------------------------------------------------------------------------------
 reg({
@@ -83,7 +107,7 @@ reg({
 
 -- ---------------------------------------------------------------------------------------------
 -- MinimalScrollBar family (track/arrows 4331838, track middle 4332072, thumb caps 5142787, thumb
--- middle 5142784) — Core/ScrollbarReskin.lua. Registered by name exactly as that file asks for them.
+-- middle 5142784) — Core/Widgets.lua scrollbars. Registered by name exactly as that file asks for them.
 -- ---------------------------------------------------------------------------------------------
 reg({
   ["minimal-scrollbar-track-top"]    = { file = 4331838, left = 0.164062, right = 0.226562, top = 0.609375, bottom = 0.734375, width = 8, height = 8 },
@@ -144,3 +168,153 @@ reg({
   ["classic-!UI-Frame-RightTile"]      = tc(CLASSIC .. "!UI-Frame", 10, 256, 0.171875, 0.328125, 0, 1),
 })
 EJ.tex.CLASSIC_ROCK = CLASSIC .. "UI-Background-Rock"
+
+-- ---------------------------------------------------------------------------------------------
+-- Nine-slice borders — retail's NineSliceUtil.ApplyLayout walker, resolving each piece through
+-- EJ.tex.SetAtlas. Layout data transcribed from retail NineSliceLayouts.lua; `w`/`h` override a
+-- piece's size where the shipped sheet is a -2x variant.
+-- ---------------------------------------------------------------------------------------------
+EJ.nineslice = {}
+local LAYOUTS = {
+  -- InsetFrameTemplate: the thin gold inner border around an inset's content area.
+  InsetFrameTemplate = {
+    TopLeftCorner     = { layer = "BORDER", subLevel = -5, atlas = "UI-Frame-InnerTopLeft",        w = 6, h = 6 },
+    TopRightCorner    = { layer = "BORDER", subLevel = -5, atlas = "UI-Frame-InnerTopRight",       w = 6, h = 6 },
+    BottomLeftCorner  = { layer = "BORDER", subLevel = -5, atlas = "UI-Frame-InnerBotLeftCorner",  w = 6, h = 6, x = 0, y = -1 },
+    BottomRightCorner = { layer = "BORDER", subLevel = -5, atlas = "UI-Frame-InnerBotRight",       w = 6, h = 6, x = 0, y = -1 },
+    TopEdge    = { layer = "BORDER", subLevel = -5, atlas = "_UI-Frame-InnerTopTile",   h = 3 },
+    BottomEdge = { layer = "BORDER", subLevel = -5, atlas = "_UI-Frame-InnerBotTile",   h = 3 },
+    LeftEdge   = { layer = "BORDER", subLevel = -5, atlas = "!UI-Frame-InnerLeftTile",  w = 3 },
+    RightEdge  = { layer = "BORDER", subLevel = -5, atlas = "!UI-Frame-InnerRightTile", w = 3 },
+  },
+  -- PortraitFrameTemplate: the metal window border; the top-left corner has the round cutout
+  -- for the 62x62 portrait.
+  PortraitFrameTemplate = {
+    TopLeftCorner     = { layer = "OVERLAY", atlas = "UI-Frame-PortraitMetal-CornerTopLeft", w = 75, h = 75, x = -13, y = 16 },
+    TopRightCorner    = { layer = "OVERLAY", atlas = "UI-Frame-Metal-CornerTopRight",        w = 75, h = 75, x =   4, y = 16 },
+    BottomLeftCorner  = { layer = "OVERLAY", atlas = "UI-Frame-Metal-CornerBottomLeft",      w = 32, h = 32, x = -13, y = -3 },
+    BottomRightCorner = { layer = "OVERLAY", atlas = "UI-Frame-Metal-CornerBottomRight",     w = 32, h = 32, x =   4, y = -3 },
+    TopEdge    = { layer = "OVERLAY", atlas = "_UI-Frame-Metal-EdgeTop",    h = 75 },
+    BottomEdge = { layer = "OVERLAY", atlas = "_UI-Frame-Metal-EdgeBottom", h = 32 },
+    LeftEdge   = { layer = "OVERLAY", atlas = "!UI-Frame-Metal-EdgeLeft",   w = 75 },
+    RightEdge  = { layer = "OVERLAY", atlas = "!UI-Frame-Metal-EdgeRight",  w = 75 },
+  },
+}
+
+local function getPiece(container, pieceName)
+  local p = container[pieceName]
+  if p then return p, true end
+  p = container:CreateTexture()
+  container[pieceName] = p
+  return p, false
+end
+
+local function setupCorner(container, piece, setup, pl)
+  piece:ClearAllPoints()
+  piece:SetPoint(setup.point, container, setup.point, pl.x or 0, pl.y or 0)
+end
+
+local function setupEdge(container, piece, setup, pl)
+  piece:ClearAllPoints()
+  local p1 = getPiece(container, setup.relativePieces[1])
+  local p2 = getPiece(container, setup.relativePieces[2])
+  piece:SetPoint(setup.point, p1, setup.relativePoint, pl.x or 0, pl.y or 0)
+  piece:SetPoint(setup.relativePoint, p2, setup.point, pl.x1 or 0, pl.y1 or 0)
+end
+
+-- Corners first so the edges can anchor to them (retail nineSliceSetup order).
+local SETUP = {
+  { pieceName = "TopLeftCorner",     point = "TOPLEFT",     fn = setupCorner },
+  { pieceName = "TopRightCorner",    point = "TOPRIGHT",    fn = setupCorner },
+  { pieceName = "BottomLeftCorner",  point = "BOTTOMLEFT",  fn = setupCorner },
+  { pieceName = "BottomRightCorner", point = "BOTTOMRIGHT", fn = setupCorner },
+  { pieceName = "TopEdge",    point = "TOPLEFT",    relativePoint = "TOPRIGHT",
+    relativePieces = { "TopLeftCorner",    "TopRightCorner"    }, fn = setupEdge },
+  { pieceName = "BottomEdge", point = "BOTTOMLEFT", relativePoint = "BOTTOMRIGHT",
+    relativePieces = { "BottomLeftCorner", "BottomRightCorner" }, fn = setupEdge },
+  { pieceName = "LeftEdge",   point = "TOPLEFT",    relativePoint = "BOTTOMLEFT",
+    relativePieces = { "TopLeftCorner",    "BottomLeftCorner"  }, fn = setupEdge },
+  { pieceName = "RightEdge",  point = "TOPRIGHT",   relativePoint = "BOTTOMRIGHT",
+    relativePieces = { "TopRightCorner",   "BottomRightCorner" }, fn = setupEdge },
+}
+
+-- Tiling follows the atlas naming convention: `_name` tiles horizontally, `!name` vertically.
+function EJ.nineslice.ApplyLayout(container, layoutName)
+  local layout = LAYOUTS[layoutName]
+  if not layout then return false end
+  for _, setup in ipairs(SETUP) do
+    local pl = layout[setup.pieceName]
+    if pl then
+      local piece, existed = getPiece(container, setup.pieceName)
+      if not existed then piece:SetDrawLayer(pl.layer or "BORDER", pl.subLevel) end
+      setup.fn(container, piece, setup, pl)
+      EJ.tex.SetAtlas(piece, pl.atlas, false)
+      local prefix = pl.atlas:sub(1, 1)
+      piece:SetHorizTile(prefix == "_")
+      piece:SetVertTile(prefix == "!")
+      if pl.w then piece:SetWidth(pl.w) end
+      if pl.h then piece:SetHeight(pl.h) end
+      piece:Show()
+    end
+  end
+  return true
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- Window chrome helpers (Dragonflight skin).
+-- ---------------------------------------------------------------------------------------------
+EJ.panelchrome = {}
+
+-- Retail PortraitFrameTemplate title text: GameFontNormal, one line, centred at TOP(0,-5) of the
+-- frame's TitleContainer.
+function EJ.panelchrome.SetTitle(frame, text)
+  local tc = frame.TitleContainer
+  local fs = (tc and tc.TitleText) or frame.Title
+  if not fs then return end
+  fs:SetFontObject(GameFontNormal)
+  if fs.SetWordWrap then fs:SetWordWrap(false) end
+  fs:SetJustifyH("CENTER")
+  local anchor = tc or frame
+  fs:ClearAllPoints()
+  fs:SetPoint("TOP",   anchor, "TOP", 0, -5)
+  fs:SetPoint("LEFT",  anchor, "LEFT")
+  fs:SetPoint("RIGHT", anchor, "RIGHT")
+  if text ~= nil then fs:SetText(text) end
+end
+
+-- Retail RedButton-Exit close button, 24x24 at TOPRIGHT(1,0). On 3.3.5a Button:SetXTexture takes
+-- a file path and the atlas rect goes onto the texture it hands back. If the art isn't shipped the
+-- button keeps the native 3.3.5 X.
+function EJ.panelchrome.ModernizeCloseButton(cb)
+  if not cb or cb._ejCloseModernized then return end
+  cb:SetSize(24, 24)
+  cb:ClearAllPoints()
+  cb:SetPoint("TOPRIGHT", cb:GetParent(), "TOPRIGHT", 1, 0)
+  local function applyState(setter, getter, atlas, blend)
+    local entry = EJ.tex.AtlasEntry(atlas)
+    local path  = entry and (entry.path or EJ.tex.localFiles[entry.file])
+    if type(path) ~= "string" then return false end
+    cb[setter](cb, path)
+    local t = cb[getter](cb)
+    if t then
+      t:SetTexCoord(entry.left, entry.right, entry.top, entry.bottom)
+      if blend then t:SetBlendMode(blend) end
+    end
+    return true
+  end
+  local okN = applyState("SetNormalTexture", "GetNormalTexture", "redbutton-exit-2x")
+  applyState("SetPushedTexture",    "GetPushedTexture",    "redbutton-exit-pressed-2x")
+  applyState("SetHighlightTexture", "GetHighlightTexture", "redbutton-highlight-2x", "ADD")
+  applyState("SetDisabledTexture",  "GetDisabledTexture",  "redbutton-exit-disabled-2x")
+  if okN then cb._ejCloseModernized = true end
+end
+
+-- Portrait in the metal border's round cutout. 3.3.5a has no mask textures, so the round shape
+-- is baked into the portrait art's alpha. ARTWORK sits between the BORDER streaks and the
+-- OVERLAY metal corner.
+function EJ.panelchrome.PlacePortrait(tex, parent, size, x, y)
+  tex:ClearAllPoints()
+  tex:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
+  tex:SetSize(size, size)
+  tex:SetDrawLayer("ARTWORK")
+end

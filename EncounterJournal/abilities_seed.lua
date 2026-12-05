@@ -2059,3 +2059,165 @@ end
 apply(VANILLA)
 apply(TBC)
 apply(WOTLK, FORCE)
+
+-- ===== PLACEHOLDER SECTION TEXT =====
+-- The retail DB2 leaves spell-backed sections as "Section N" with an empty body: retail's client
+-- fills the title and tooltip text from Spell.db2 at runtime, which 3.3.5a cannot do (there is no
+-- spell-description API). Black Temple keeps its retail DB2 tree (Overview, roles, stages, adds)
+-- and gets English titles + bodies here, keyed by spellID (IDs checked against wowhead/tbc and the
+-- AzerothCore BT scripts). Every other "Section N" with a spell falls back to the client's own
+-- spell name via GetSpellInfo, so at least the header reads right.
+
+local BT_ENCOUNTERS = { [1582]=true, [1583]=true, [1584]=true, [1585]=true, [1586]=true,
+                        [1587]=true, [1588]=true, [1589]=true, [1590]=true }
+
+local BT_DESC = {
+  [751]  = "Once a sacred temple of the draenei, the Black Temple fell to the orcish Shadow Council and later to Illidan Stormrage, who rules Outland from its spire. Akama and the Ashtongue Deathsworn have opened its gates to those bold enough to challenge the Betrayer.",
+  [1582] = "Commander of Illidan's naga forces, High Warlord Naj'entus guards the temple's flooded outskirts and impales intruders on the spines that grow from his body.",
+  [1583] = "Supremus, a towering abyssal infused with fel power, stands as the gatekeeper of the Black Temple's inner sanctum.",
+  [1584] = "Akama's shade, torn from him by Illidan's will, is held captive by Ashtongue Channelers. Free it so Akama can reclaim his soul.",
+  [1585] = "Once the first death knight, Teron Gorefiend now serves Illidan, binding the spirits of his victims to fight their former allies.",
+  [1586] = "The fel orc Gurtogg Bloodboil oversees the Illidari blood mills, where Bloodboil's fury is matched only by his strength.",
+  [1587] = "Within the Reliquary, the tortured souls of the draenei dead have coalesced into three Essences: Suffering, Desire, and Anger.",
+  [1588] = "Illidan's shivarra consort, Mother Shahraz, guards the temple's upper halls with seductive and deadly magics.",
+  [1589] = "Illidan's most trusted lieutenants — a paladin, rogue, mage, and priest — defend the approach to the Betrayer's throne as one.",
+  [1590] = "Illidan Stormrage, the Betrayer, awaits atop the Black Temple, wielding the Warglaives of Azzinoth and the demonic power he stole from the Skull of Gul'dan.",
+}
+
+local BT = {
+  -- High Warlord Naj'entus
+  [39837] = { "Impaling Spine", "Impales a random player, inflicting heavy Physical damage and stunning them. An ally must remove Naj'entus' Spine from the victim to free them; the spine can then be thrown back at Naj'entus." },
+  [39872] = { "Tidal Shield", "Naj'entus surrounds himself with a shield of water that makes him immune to all damage and heals him over time. Throw Naj'entus' Spine at him to shatter it." },
+  [39878] = { "Tidal Burst", "When Tidal Shield is shattered, it erupts and inflicts Frost damage to all players." },
+  [39835] = { "Needle Spine", "Fires spines at several random players, inflicting Physical damage to each target and allies near them." },
+  [39836] = { "Horseshoe Swipe", "Naj'entus' next swing strikes up to 3 targets within 10 yards in front of him." },
+  [19818] = { "Double Attack", "Naj'entus' melee attacks have a chance to strike twice." },
+  -- Supremus
+  [40126] = { "Molten Punch", "Supremus charges at a player and punches the ground, leaving a trail of Molten Flame." },
+  [40265] = { "Molten Flame", "Rivers of fel flame that travel across the ground, inflicting Fire damage every second to players standing in them." },
+  [41926] = { "Hateful Strike", "Strikes the player with the most health in melee range, other than his current target, for massive Physical damage." },
+  [42055] = { "Volcanic Geyser", "Volcanoes erupt beneath random players, spewing fire that inflicts Fire damage to anyone nearby." },
+  [41951] = { "Fixate", "Supremus ignores threat and pursues a random player, switching to a new target every few seconds. Run away from him." },
+  -- Shade of Akama
+  [40520] = { "Shade Soul Channel", "Channels dark energy into the Shade of Akama, reducing its movement speed by 30% per channel. The Shade cannot reach Akama while any channel remains." },
+  [42025] = { "Spirit Mend", "Heals a friendly target and restores its health over time." },
+  [42027] = { "Chain Heal", "Heals a friendly target, then jumps to heal additional nearby allies." },
+  [42317] = { "Spirit Heal", "Instantly heals a friendly target for a large amount." },
+  [41177] = { "Eviscerate", "A finishing move that inflicts heavy Physical damage." },
+  [41978] = { "Debilitating Poison", "Coats weapons in poison that reduces the target's movement and attack speed." },
+  [41178] = { "Debilitating Strike", "Strikes the target, reducing the damage it deals." },
+  [41180] = { "Shield Bash", "Bashes the target with a shield, interrupting spellcasting." },
+  [41975] = { "Heroic Strike", "A strong melee attack that inflicts additional Physical damage." },
+  [42023] = { "Rain of Fire", "Calls down fire on an area, inflicting Fire damage to players inside it." },
+  [42024] = { "Lightning Bolt", "Hurls a bolt of lightning at a player, inflicting Nature damage." },
+  [40874] = { "Destructive Poison", "Akama poisons the Shade of Akama, inflicting Nature damage over time." },
+  [39945] = { "Chain Lightning", "Akama strikes the Shade with lightning that arcs to nearby enemies." },
+  -- Teron Gorefiend
+  [40251] = { "Shadow of Death", "Marks a player for death. When it expires the player dies and rises as a Vengeful Spirit, while Shadowy Constructs form nearby." },
+  [40327] = { "Atrophy", "The Shadowy Construct's strikes inflict Physical damage and reduce the target's attack speed. Stacks." },
+  [40334] = { "Shadow Strikes", "The Shadowy Construct's melee attacks inflict additional Shadow damage." },
+  [40325] = { "Spirit Strike", "The Vengeful Spirit strikes a Shadowy Construct for Shadow damage." },
+  [40157] = { "Spirit Lance", "Hurls a lance of spirit energy at a Shadowy Construct, inflicting damage and slowing it." },
+  [40175] = { "Spirit Chains", "Roots nearby Shadowy Constructs in place." },
+  [40314] = { "Spirit Volley", "Inflicts damage to all Shadowy Constructs near the Vengeful Spirit." },
+  [40188] = { "Summon Doom Blossom", "Teron summons Doom Blossoms that float through the room and bombard players with Shadow Bolts." },
+  [40185] = { "Shadow Bolt", "Doom Blossoms hurl bolts of shadow at random players, inflicting Shadow damage." },
+  [40239] = { "Incinerate", "Burns a random player, inflicting heavy Fire damage over time. Magic effect." },
+  [40243] = { "Crushing Shadows", "Inflicts Shadow damage to several players and increases the Shadow damage they take. Magic effect." },
+  -- Gurtogg Bloodboil
+  [42005] = { "Bloodboil", "Boils the blood of the five players farthest from Gurtogg, inflicting Physical damage over time. Stacks." },
+  [40484] = { "Acidic Wound", "Gurtogg's melee attacks reduce armor and inflict Nature damage over time. Stacks." },
+  [40491] = { "Bewildering Strike", "Strikes the current target, disorienting them." },
+  [40457] = { "Arcing Smash", "Smashes all players in front of Gurtogg for 125% weapon damage." },
+  [40594] = { "Fel Rage", "Gurtogg enters a rage and fixates on a random player for 30 sec, ignoring all threat." },
+  [40604] = { "Fel Rage", "The target is drawn into Gurtogg's rage, gaining health and armor while being forced to tank him." },
+  [40508] = { "Fel-Acid Breath", "Breathes acid on a player, inflicting Nature damage to everyone nearby plus additional damage over time." },
+  [40599] = { "Arcing Smash", "Smashes all players in front of Gurtogg for 125% weapon damage and reduces healing they receive by 50% for 4 sec." },
+  [40569] = { "Fel Geyser", "When Fel Rage begins, Gurtogg charges his target and a Fel Geyser erupts, damaging nearby players." },
+  [40618] = { "Insignificance", "During Fel Rage, all other players are beneath Gurtogg's notice and generate no threat." },
+  -- Reliquary of Souls
+  [41292] = { "Aura of Suffering", "Reduces healing received by all players by 100% while the Essence of Suffering is active." },
+  [41294] = { "Fixate", "The Essence of Suffering always attacks the nearest player." },
+  [41305] = { "Frenzy", "The Essence of Suffering periodically enrages, greatly increasing its attack speed." },
+  [41303] = { "Soul Drain", "Drains mana from several players and inflicts damage over time. Magic effect." },
+  [41542] = { "Soul Release", "Defeated Enslaved Souls release energy that restores 30% of health and mana to nearby players." },
+  [41350] = { "Aura of Desire", "Damage players deal is reflected back at them, healing taken is increased, and their maximum mana steadily drops." },
+  [41410] = { "Deaden", "Increases the damage the target takes by 100% for a short time. Interrupt it or swap tanks." },
+  [41426] = { "Spirit Shock", "Inflicts Arcane damage and disorients the target." },
+  [41431] = { "Rune Shield", "Shields the Essence of Desire, absorbing damage and preventing interrupts. Magic effect." },
+  [41337] = { "Aura of Anger", "Inflicts Shadow damage to all players that increases over time." },
+  [41364] = { "Seethe", "When the Essence of Anger changes targets, it seethes, increasing its damage dealt." },
+  [41520] = { "Seethe", "Players who pull threat from the tank are inflicted with Seethe, increasing the damage they take." },
+  [41545] = { "Soul Scream", "Inflicts Shadow damage in a frontal cone and drains mana or energy." },
+  [41376] = { "Spite", "Curses several players; after a short delay they take heavy damage." },
+  -- Mother Shahraz
+  [41001] = { "Fatal Attraction", "Teleports several players together. They take Shadow damage while near each other; run apart to break the link." },
+  [40810] = { "Saber Lash", "Strikes the target for massive damage, split between all players within 10 yards." },
+  [40823] = { "Silencing Shriek", "Silences all players near Mother Shahraz." },
+  [40827] = { "Sinful Beam", "A beam that chains between players, inflicting Shadow damage." },
+  [40859] = { "Sinister Beam", "A beam that chains between players, inflicting Shadow damage and knocking them back." },
+  [40860] = { "Vile Beam", "A beam that chains between players, inflicting Shadow damage and increasing the damage they take." },
+  [40861] = { "Wicked Beam", "A beam that chains between players, inflicting Shadow damage and draining their mana." },
+  -- The Illidari Council
+  [41450] = { "Blessing of Protection", "Gathios makes a council member immune to physical damage for a short time." },
+  [41451] = { "Blessing of Spell Warding", "Gathios makes a council member immune to magical damage for a short time." },
+  [41461] = { "Judgement of Blood", "Inflicts Holy damage every second for 9 sec. Used while Seal of Blood is active." },
+  [41470] = { "Judgement of Command", "Inflicts heavy Holy damage. Used while Seal of Command is active." },
+  [41452] = { "Devotion Aura", "Increases the armor of all council members near Gathios." },
+  [41541] = { "Consecration", "Consecrates the ground, inflicting Holy damage to players standing in it." },
+  [41468] = { "Hammer of Justice", "Stuns the target for several seconds." },
+  [41476] = { "Vanish", "Veras vanishes and reappears behind a random player, poisoning them." },
+  [41487] = { "Envenom", "Inflicts heavy Nature damage to the target of Deadly Poison." },
+  [41485] = { "Deadly Poison", "Poisons the target, inflicting Nature damage over time." },
+  [41483] = { "Arcane Bolt", "Inflicts Arcane damage to the target." },
+  [41481] = { "Flamestrike", "Calls down a pillar of flame, inflicting Fire damage to players in the area." },
+  [41482] = { "Blizzard", "Calls down shards of ice, inflicting Frost damage to players in the area." },
+  [41478] = { "Dampen Magic", "Reduces spell damage and healing done to Zerevor." },
+  [41524] = { "Arcane Explosion", "Inflicts Arcane damage to all players near Zerevor." },
+  [41455] = { "Circle of Healing", "Heals all council members. Interrupt it." },
+  [41471] = { "Empowered Smite", "Inflicts heavy Holy damage to the target." },
+  [41472] = { "Divine Wrath", "Inflicts Holy damage over time to the target." },
+  [41475] = { "Reflective Shield", "Shields Lady Malande; damage it absorbs is reflected back to the attacker." },
+  -- Illidan Stormrage
+  [41032] = { "Shear", "Reduces the target's maximum health by 60% for a short time. Use defensive cooldowns." },
+  [40904] = { "Draw Soul", "Inflicts Shadow damage to players in front of Illidan, healing him for each target hit." },
+  [40832] = { "Flame Crash", "Strikes the ground, leaving fire that inflicts Fire damage to players standing in it." },
+  [41917] = { "Parasitic Shadowfiend", "Infects a player with a shadowfiend that inflicts Shadow damage over time; when it expires, shadowfiends burst out and infect nearby players." },
+  [40598] = { "Fireball", "While airborne, Illidan hurls fireballs at players, inflicting Fire damage in an area." },
+  [40585] = { "Dark Barrage", "Bombards a player with dark energy, inflicting heavy Shadow damage over 10 sec." },
+  [40611] = { "Blaze", "The Flame of Azzinoth leaves fire that inflicts Fire damage to players within 8 yards." },
+  [40631] = { "Flame Blast", "Inflicts Fire damage in a cone in front of the Flame of Azzinoth." },
+  [39869] = { "Uncaged Wrath", "If a Flame of Azzinoth is pulled too far from its Warglaive, it becomes enraged and devastates the raid." },
+  [40932] = { "Agonizing Flames", "Inflicts Fire damage to a player and nearby allies, followed by damage over time." },
+  [40506] = { "Demon Form", "Illidan transforms into a demon, attacking from range with Shadow Blast and summoning Shadow Demons." },
+  [41117] = { "Summon Shadow Demons", "Summons Shadow Demons that paralyze a random player and walk toward them. Kill them before they arrive." },
+  [41078] = { "Shadow Blast", "Inflicts Shadow damage to players in an area around the target." },
+  [41126] = { "Flame Burst", "Inflicts Fire damage to all players." },
+  [41142] = { "Aura of Dread", "Inflicts Shadow damage to players within 15 yards and increases the Shadow damage they take by 30%." },
+  [40683] = { "Frenzy", "Illidan enrages, increasing his damage dealt." },
+  [40761] = { "Cage Trap", "Maiev places a trap. When Illidan walks into it he is caged and stunned, and takes increased damage." },
+}
+
+do
+  local data = EJ.ej.DATA
+  local function placeholder(t) return t == nil or t == "" or t:match("^Section %d+$") end
+  for _, inst in ipairs(data and data.instances or {}) do
+    if BT_DESC[inst.id] and (inst.desc or "") == "" then inst.desc = BT_DESC[inst.id] end
+    for _, enc in ipairs(inst.encounters or {}) do
+      local isBT = BT_ENCOUNTERS[enc.id]
+      if isBT and BT_DESC[enc.id] and (enc.desc or "") == "" then enc.desc = BT_DESC[enc.id] end
+      for _, s in ipairs(enc.sections or {}) do
+        if s.spell and s.spell > 0 and placeholder(s.title) then
+          local e = isBT and BT[s.spell]
+          if e then
+            s.title = e[1]
+            if (s.body or "") == "" then s.body = e[2] end
+          else
+            local name = GetSpellInfo and GetSpellInfo(s.spell)
+            if name then s.title = name end
+          end
+        end
+      end
+    end
+  end
+end

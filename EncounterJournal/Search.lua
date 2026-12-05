@@ -35,19 +35,20 @@ local function buildIndex()
                             label = enc.name, ctx = inst.name, inst = inst, enc = enc }
       for _, s in ipairs(enc.sections or {}) do
         if s.title and s.title ~= "" then
-          index[#index + 1] = { type = "ability", key = s.title:lower(),
+          index[#index + 1] = { type = "ability", key = s.title:lower(), id = s.id,
                                 label = s.title, ctx = enc.name, inst = inst, enc = enc }
         end
       end
       for _, l in ipairs(enc.loot or {}) do
         -- baked names (TBC/WotLK rows) or item_info.lua names (every tier) are searchable;
         -- uncached items have no live name on 3.3.5
+        local id = (type(l) == "table") and l.id or l   -- rows are { id=, name=, ... } or a bare id
         local nm = (type(l) == "table") and l.name
-        if (not nm or nm == "") and type(l) == "table" and EJ.ej.ITEM_INFO and EJ.ej.ITEM_INFO[l.id] then
-          nm = EJ.ej.ITEM_INFO[l.id][1]
+        if (not nm or nm == "") and EJ.ej.ITEM_INFO and EJ.ej.ITEM_INFO[id] then
+          nm = EJ.ej.ITEM_INFO[id][1]
         end
         if nm and nm ~= "" then
-          index[#index + 1] = { type = "loot", key = nm:lower(), label = nm,
+          index[#index + 1] = { type = "loot", key = nm:lower(), label = nm, id = id,
                                 ctx = enc.name, inst = inst, enc = enc, loot = true }
         end
       end
@@ -73,6 +74,8 @@ local function search(needle)
   end)
   return out
 end
+-- Ranked matches for a lowercase needle; EJApi.lua's EJ_SetSearch reads the same index.
+EJ.ej.Search = search
 
 -- ── results dropdown ────────────────────────────────────────────────────────────────────────
 local results

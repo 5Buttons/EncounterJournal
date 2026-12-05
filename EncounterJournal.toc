@@ -2,28 +2,14 @@
 ## Title: Encounter Journal
 ## Notes: Adventure Guide for Wrath 3.3.5a — bosses, abilities, loot, and models for dungeons and raids.
 ## Author: Fivebuttons
-## Version: 0.8 Beta
+## Version: 1.0 
 ## OptionalDeps: !!!ClassicAPI, ElvUI
 ## SavedVariables: EncounterJournalDB
 
-Core\Compat.lua
-
 Core\Core.lua
-Core\Modules.lua
-Core\FrameUtil.lua
-Core\PanelManager.lua
-Core\TooltipWire.lua
-Core\Texture.lua
-Core\AtlasData.lua
-Core\Tabs.lua
-Core\NineSlice.lua
-Core\PanelChrome.lua
-Core\Portrait.lua
-Core\Dropdown.lua
-Core\Options.lua
-Core\ScrollbarReskin.lua
+Core\Art.lua
+Core\Widgets.lua
 Core\NavBar.lua
-Core\ItemButton.lua
 Core\WorldMap.lua
 Core\LFD.lua
 Core\ElvUI.lua
@@ -42,5 +28,3 @@ EncounterJournal\Faction.lua
 EncounterJournal\EncounterJournal.lua
 EncounterJournal\EncounterPage.lua
 EncounterJournal\Search.lua
-
-Bindings.xml

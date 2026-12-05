@@ -119,7 +119,9 @@ local function styleNavButton(b)
   b.label:SetPoint("LEFT", b, "LEFT", 20, 0); b.label:SetJustifyH("LEFT")
 
   b:SetScript("OnMouseDown", function(self) if self:IsEnabled() then self.arrowUp:Hide(); self.arrowDown:Show() end end)
-  b:SetScript("OnMouseUp",   function(self) self.arrowDown:Hide(); self.arrowUp:Show() end)
+  -- The last (current) crumb is disabled and has no joiner: mouse events still fire on a disabled
+  -- Button, so only restore the ">" on crumbs that have one (enabled = not the last).
+  b:SetScript("OnMouseUp",   function(self) self.arrowDown:Hide(); EJ.SetShown(self.arrowUp, self:IsEnabled()) end)
   return b
 end
 
