@@ -1,4 +1,4 @@
-# Encounter Journal for WotLK 3.3.5a (Beta)
+# Encounter Journal for WotLK 3.3.5a
 
 Adventure Guide for **Wrath of the Lich King 3.3.5a**: bosses, abilities and loot for every Classic, Burning Crusade and Wrath dungeon and raid.
 
