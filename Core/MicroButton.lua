@@ -1,19 +1,13 @@
--- Addon/Core/ElvUI.lua — ElvUI (3.3.5 backport, 6.x) integration for the journal's micro button.
---
--- ElvUI reparents the ten Blizzard micro buttons onto its own ElvUI_MicroBar and lays them out
--- from a FILE-LOCAL list (Modules/ActionBars/MicroBar.lua MICRO_BUTTONS), so our button can't
--- simply be appended, and the stock re-anchoring in EncounterJournal.lua setupMicroButton would
--- tear ElvUI's row apart. Instead:
---   * AB:HandleMicroButton(b) gives our button ElvUI's backdrop/hover/texcoords and parents it
---     to the bar (also picks up ElvUI_MicrobarEnhancement's symbol text, if installed);
---   * a post-hook on AB:UpdateMicroPositionDimensions re-runs ElvUI's own layout math with our
---     button slotted after the dungeon-finder button, so buttonsPerRow / size / spacing settings
---     and the mover keep working.
--- ElvUI initialises from its own PLAYER_LOGIN handler, which may run after ours, so attaching
--- polls briefly for ElvUI_MicroBar. If it never appears (ElvUI's action bar module disabled),
--- the caller's stock layout runs instead.
+-- Core/MicroButton.lua — ElvUI micro bar integration + Dungeon Finder bridge.
 
 EJ = EJ or {}
+local EJ = EJ
+
+-- ===== ElvUI =====
+-- ElvUI lays out its micro bar from a file-local list, so we skin our button with
+-- HandleMicroButton and redo its layout (with our button after LFD) in a post-hook.
+-- ElvUI may init after us, so we poll up to 5s for ElvUI_MicroBar, then fall back.
+
 EJ.elvui = EJ.elvui or {}
 
 local ORDER = {
@@ -117,4 +111,68 @@ function EJ.elvui.AttachMicroButton(b, fallback)
     end
   end)
   return true
+end
+
+-- ===== Dungeon Finder (LFD) =====
+-- "Find Group": opens LFD in Specific mode with this dungeon ticked. Instances are matched to
+-- LFGDungeons ids by name at runtime. Raids aren't queueable.
+
+EJ.lfd = EJ.lfd or {}
+local M = EJ.lfd
+
+local MAX_SCAN = 350   -- LFGDungeons ids top out well below this on 3.3.5
+
+local byName   -- lazily-built: normalized dungeon name → { dungeonID, ... }
+
+local function norm(s)
+  s = (s or ""):lower():gsub("^the ", "")
+  return (s:gsub("%s+", " "))
+end
+
+local function buildMap()
+  byName = {}
+  if not GetLFGDungeonInfo then return end
+  for id = 1, MAX_SCAN do
+    -- pcall: some builds error on holes in the id range instead of returning nil
+    local ok, name = pcall(GetLFGDungeonInfo, id)
+    if ok and name and name ~= "" then
+      local k = norm(name)
+      byName[k] = byName[k] or {}
+      byName[k][#byName[k] + 1] = id
+    end
+  end
+end
+
+-- Can this journal instance be queued? (dungeon + present in the LFD list + LFD UI loaded)
+function M.Available(inst)
+  if not inst or inst.isRaid then return false end
+  if not (GetLFGDungeonInfo and _G.LFDParentFrame) then return false end
+  if not byName then buildMap() end
+  local ids = byName[norm(inst.name)]
+  return (ids and #ids > 0) and true or false
+end
+
+-- Open the Dungeon Finder in Specific-Dungeon mode with ONLY this dungeon ticked.
+function M.FindGroup(inst)
+  if InCombatLockdown and InCombatLockdown() then return end
+  if not M.Available(inst) then return end
+  local ids = byName[norm(inst.name)]
+  pcall(function()
+    if ShowUIPanel and _G.LFDParentFrame then ShowUIPanel(_G.LFDParentFrame) end
+    if LFDQueueFrame_SetType then LFDQueueFrame_SetType("specific") end
+    if type(LFGEnabledList) == "table" then
+      -- untick all (copy keys first: the setter mutates the table), then tick ours
+      local keys = {}
+      for id in pairs(LFGEnabledList) do keys[#keys + 1] = id end
+      for _, id in ipairs(keys) do
+        if LFGDungeonList_SetDungeonEnabled then LFGDungeonList_SetDungeonEnabled(id, false)
+        else LFGEnabledList[id] = false end
+      end
+      for _, id in ipairs(ids) do
+        if LFGDungeonList_SetDungeonEnabled then LFGDungeonList_SetDungeonEnabled(id, true)
+        else LFGEnabledList[id] = true end
+      end
+      if LFDQueueFrameSpecificList_Update then LFDQueueFrameSpecificList_Update() end
+    end
+  end)
 end

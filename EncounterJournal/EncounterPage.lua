@@ -95,7 +95,7 @@ local function buildLorePanel(enc)
   p.mapButton = map
 
   -- "Find Group" (3.3.5-native — retail has no queue button for old dungeons):
-  -- opens the Dungeon Finder in Specific mode with this dungeon ticked (Core/LFD.lua). The
+  -- opens the Dungeon Finder in Specific mode with this dungeon ticked (Core/MicroButton.lua). The
   -- static LFD eye + label, right of the Show-Map row; PopulateEncounter shows it only for
   -- queueable dungeons (never raids).
   local lfd = CreateFrame("Button", nil, p)
@@ -2013,7 +2013,7 @@ function EJ.ej.PopulateEncounter(inst)
     if EJ.ej.SetButtonTexCoord then EJ.ej.SetButtonTexCoord(ib.icon, inst.buttonFDID, true)
     else ib.icon:SetTexCoord(0, 0.68359375, 0, 0.7421875) end
   end
-  -- "Find Group" only for dungeons the 3.3.5 LFD system actually lists (Core/LFD.lua)
+  -- "Find Group" only for dungeons the 3.3.5 LFD system actually lists (Core/MicroButton.lua)
   local lb = enc.instance and enc.instance.lfdButton
   if lb then
     local on = (EJ.lfd and EJ.lfd.Available and EJ.lfd.Available(inst)) and true or false

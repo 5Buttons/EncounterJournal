@@ -695,7 +695,7 @@ local function setupMicroButton()
   end
 
   EJ.ej._microButton = b
-  -- ElvUI owns the micro buttons (its own bar + layout): hand ours over instead (Core/ElvUI.lua).
+  -- ElvUI owns the micro buttons (its own bar + layout): hand ours over instead (Core/MicroButton.lua).
   if EJ.elvui and EJ.elvui.AttachMicroButton(b, function() stockMicroLayout(b) end) then return end
   stockMicroLayout(b)
 end

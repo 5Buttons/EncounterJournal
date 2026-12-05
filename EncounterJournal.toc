@@ -11,8 +11,7 @@ Core\Art.lua
 Core\Widgets.lua
 Core\NavBar.lua
 Core\WorldMap.lua
-Core\LFD.lua
-Core\ElvUI.lua
+Core\MicroButton.lua
 
 EncounterJournal\Assets.lua
 EncounterJournal\vanilla_data.lua
