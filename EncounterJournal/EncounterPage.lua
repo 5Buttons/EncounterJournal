@@ -1056,7 +1056,8 @@ local function renderLoot(boss, preserveScroll)
     local entryID = isTab and entry.id or entry
     if ((groupOf and groupOf[entryID]) or false) == pass.key then
     local id  = isTab and entry.id  or entry
-    local pct = isTab and entry.pct or 0
+    -- pctBy (LootData.lua AzerothCore rates): per-difficulty rate when it differs by difficulty
+    local pct = isTab and ((entry.pctBy and info and info.lootDiff and entry.pctBy[info.lootDiff]) or entry.pct) or 0
     local d   = isTab and entry.diff or 0
     local name, link, quality, _, _, itemType, itemSubType, _, equipLoc, icon = GetItemInfo(id)
     local cached = name ~= nil

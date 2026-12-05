@@ -279,7 +279,8 @@ local function lootList()
       local d  = (type(e) == "table") and e.diff or 0
       if id and not seen[id] and (not d or d == 0 or bit.band(d, bit.lshift(1, diff)) ~= 0) and passesFilters(id) then
         seen[id] = true
-        list[#list + 1] = { id = id, encID = enc.id, pct = (type(e) == "table") and e.pct or 0,
+        list[#list + 1] = { id = id, encID = enc.id,
+                            pct = (type(e) == "table") and ((e.pctBy and e.pctBy[diff]) or e.pct) or 0,
                             name = (type(e) == "table") and e.name or nil }
       end
     end
