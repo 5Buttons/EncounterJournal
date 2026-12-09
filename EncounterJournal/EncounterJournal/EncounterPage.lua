@@ -1569,7 +1569,15 @@ end
 -- Strip unresolved spell-script tokens ($8040d duration, $s1 effect values, $bull; bullets)
 -- that vanilla can't substitute without live spell data — they'd render as raw "$8040d".
 local function cleanBody(s)
-  s = (s or ""):gsub("%$%d+%a%d*", ""):gsub("%$%a%d*", ""):gsub("%$bull;?", "•")
+  -- Duration/tick tokens first, with their lead-in words, so "for up to $52721d." doesn't
+  -- become "for up to." and "every $52720t2 sec." doesn't become "every sec.".
+  s = (s or ""):gsub(" for up to %$%d+d", ""):gsub(" for %$%d+d", "")
+    :gsub("every %$%d+t%d* sec%a*%.?", "periodically")
+  -- Bullets before the generic strip (which would eat "$b" and leave "ullet;"); unwrap retail's
+  -- difficulty-conditional blocks "$[!14 ... $]" / "$[2,4,24 ... $]" so their text shows.
+  s = s:gsub("%$bullet;", "• "):gsub("%$bull;?", "• ")
+    :gsub("%$%[!?[%d,]*", ""):gsub("%$%]", "")
+  s = s:gsub("%$%d+%a%d*", ""):gsub("%$%a%d*", "")
   return (s:gsub("%s+([%.,])", "%1"):gsub("  +", " "):gsub("^%s+", ""))
 end
 

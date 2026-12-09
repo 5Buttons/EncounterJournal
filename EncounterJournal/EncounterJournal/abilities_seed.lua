@@ -2,7 +2,7 @@
 -- retail DB2 extract carries none for, all three tiers in ONE overlay with ONE apply pass:
 --   VANILLA  Classic dungeons + raids   (was the AbilitiesEra part of vanilla_data.lua)
 --   TBC      the 8 Burning Crusade raids (was tbc_abilities.lua)
---   WOTLK    the WotLK raids + Ulduar   (was wotlk_abilities.lua; FORCE replaces the DB2 Ulduar entries)
+--   WOTLK    the WotLK raids + Pit of Saron (was wotlk_abilities.lua; FORCE replaces the DB2 Pit of Saron entries)
 -- Merged into EJ.ej.DATA at load, only into encounters that still have no sections (plus the WotLK
 -- FORCE set), so a future DB2 regen that ships real sections wins automatically. Must load AFTER
 -- every *_data.lua. Schema per entry: TIER[encounterID] = { {title=, body=, flags=, spell=}, ... };
@@ -1632,10 +1632,57 @@ local TBC = {
 -- DB2 regen that brings real sections wins automatically) PLUS the FORCE set below, where the
 -- NewEra seed deliberately replaces the DB2 sections. Loads after wotlk_data.lua.
 
--- Encounters whose existing DB2 sections are REPLACED (the retail Ulduar entries read wrong in-client).
-local FORCE = { [1637]=true, [1638]=true, [1639]=true, [1640]=true, [1641]=true, [1642]=true, [1643]=true, [1644]=true, [1645]=true, [1646]=true, [1647]=true, [1648]=true, [1649]=true }
+-- Encounters whose existing DB2 sections are REPLACED: retail's Pit of Saron is the post-rework
+-- fight with new 126xxxx spells, not the 3.3.5 one. (Ulduar keeps its retail tree; its "Section N"
+-- placeholders are filled by spellID in the PLACEHOLDER SECTION TEXT block below.)
+local FORCE = { [608]=true, [609]=true, [610]=true }
 
 local WOTLK = {
+  -- Pit of Saron (hand-written; spell ids from AzerothCore's PitOfSaron boss scripts)
+  [608] = { -- Forgemaster Garfrost
+    { title = "Permafrost", flags = 16, spell = 70326,
+      body = "Garfrost radiates an aura of cold that stacks on every player in his line of sight, inflicting Frost damage and slowing them. Break line of sight behind a saronite boulder to clear the stacks." },
+    { title = "Throw Saronite", flags = 32, spell = 68788,
+      body = "Hurls a chunk of saronite at a random player's location, inflicting Physical damage and stunning anyone it hits. The boulder stays on the ground and can be used to hide from Permafrost." },
+    { title = "Thundering Stomp", flags = 0, spell = 68771,
+      body = "At 66% and 33% health Garfrost stomps the ground, inflicting Physical damage to nearby players, then leaps to the forge." },
+    { title = "Forge Frostborn Blade", flags = 1, spell = 68774,
+      body = "At 66% health Garfrost forges a saronite blade, increasing his melee damage and gaining Chilling Wave." },
+    { title = "Chilling Wave", flags = 1, spell = 68778,
+      body = "While wielding the blade, Garfrost sends a wave of frost at his target, inflicting Frost damage to players in front of him." },
+    { title = "Forge Frostborn Mace", flags = 1, spell = 68785,
+      body = "At 33% health Garfrost forges a saronite mace, further increasing his melee damage and gaining Deep Freeze." },
+    { title = "Deep Freeze", flags = 128, spell = 70381,
+      body = "While wielding the mace, Garfrost encases a random player in ice, stunning them and inflicting Frost damage over time." },
+  },
+  [609] = { -- Ick and Krick
+    { title = "Mighty Kick", flags = 1, spell = 69021,
+      body = "Ick kicks his current target, inflicting heavy Physical damage and knocking them back." },
+    { title = "Pursuit", flags = 32, spell = 68987,
+      body = "Krick directs Ick to chase a random player for several seconds, ignoring threat. The target should run away from Ick." },
+    { title = "Poison Nova", flags = 16, spell = 68989,
+      body = "Ick gathers poison for several seconds, then releases it in a nova that inflicts heavy Nature damage to all nearby players. Move away from Ick before the cast finishes." },
+    { title = "Explosive Barrage", flags = 32, spell = 69012,
+      body = "Ick is stunned while Krick channels a barrage of exploding orbs that appear beneath players. Each orb grows and then explodes, inflicting Fire damage to anyone close by. Keep moving away from the orbs." },
+    { title = "Toxic Waste", flags = 512, spell = 69024,
+      body = "Krick throws toxic waste at a random player, leaving a pool that inflicts Nature damage to players standing in it." },
+    { title = "Shadow Bolt", flags = 0, spell = 69028,
+      body = "Krick hurls a bolt of shadow at a random player, inflicting Shadow damage." },
+  },
+  [610] = { -- Scourgelord Tyrannus
+    { title = "Overlord's Brand", flags = 32, spell = 69172,
+      body = "Tyrannus brands a player. While branded, any damage the player deals is also dealt to Tyrannus's target, and any healing the player does heals Tyrannus. The branded player should stop attacking and healing." },
+    { title = "Forceful Smash", flags = 1, spell = 69155,
+      body = "Tyrannus smashes his target, inflicting heavy Physical damage and knocking them back." },
+    { title = "Unholy Power", flags = 1, spell = 69167,
+      body = "Tyrannus empowers himself, greatly increasing his melee damage for a short time. The tank should use defensive cooldowns." },
+    { title = "Mark of Rimefang", flags = 32, spell = 69275,
+      body = "Tyrannus marks a player for Rimefang. The frost wyrm follows up with Hoarfrost on the marked player." },
+    { title = "Hoarfrost", flags = 16, spell = 69246,
+      body = "Rimefang breathes frost at the marked player's location, inflicting Frost damage and freezing players caught in the blast." },
+    { title = "Icy Blast", flags = 16, spell = 69232,
+      body = "Rimefang fires an icy blast at a random player's location, inflicting Frost damage and leaving a patch of ice that slows players standing in it." },
+  },
   -- Vault of Archavon
   [1597] = { -- Archavon the Stone Watcher
     { title = "Crush", flags = 1, spell = 0,
@@ -1985,118 +2032,6 @@ local WOTLK = {
       body = "Summons spectral warriors that chase random players and must be controlled or killed before their attacks add up on top of everything else happening on the platform." },
   },
   -- Ulduar
-  [1637] = { -- Flame Leviathan
-    { title = "Flame Vents", flags = 16, spell = 62396,
-      body = "Channels jets of fire from its side turrets, dealing heavy Fire damage per second to everyone within a wide radius." },
-    { title = "Battering Ram", flags = 16, spell = 62376,
-      body = "Charges forward and slams into a vehicle for greatly increased damage, knocking it back — evasive driving matters more than tanking the hit." },
-    { title = "Systems Overload", flags = 32, spell = 62475,
-      body = "Forces a temporary shutdown that increases damage taken by the Leviathan by half while disabling its attacks — the burn window vehicle turrets should focus." },
-  },
-  [1638] = { -- Ignis the Furnace Master
-    { title = "Flame Jets", flags = 16, spell = 62680,
-      body = "Erupts the ground in flame, interrupting spellcasting and dealing Fire damage over time to everyone nearby." },
-    { title = "Slag Pot", flags = 16, spell = 62717,
-      body = "Grabs a random player and dunks them in the molten furnace pot, dealing heavy Fire damage every second until they're freed." },
-    { title = "Scorch", flags = 16, spell = 62686,
-      body = "Blasts a trail of fire along the ground in front of him that deals damage over time to anyone standing in it." },
-  },
-  [1639] = { -- Razorscale
-    { title = "Devouring Flame", flags = 16, spell = 62796,
-      body = "Spits a fireball that leaves a spreading sea of blue fire on the ground, dealing heavy Fire damage per second to anyone standing in it." },
-    { title = "Flame Buffet", flags = 16, spell = 64016,
-      body = "Stacks Fire damage taken on the current target with each application — the tank should be swapped before the stacks climb too high." },
-    { title = "Harpoon Phase", flags = 32, spell = 0,
-      body = "Before she can be fought on the ground, Razorscale must be harpooned out of the sky repeatedly while her adds are managed — skipping this phase isn't an option." },
-  },
-  [1640] = { -- XT-002 Deconstructor
-    { title = "Tympanic Tantrum", flags = 16, spell = 62776,
-      body = "Channels a room-wide sound wave that deals a percentage of everyone's maximum health as Physical damage every second and dazes them for the duration." },
-    { title = "Searing Light", flags = 128, spell = 63018,
-      body = "Burns a random player with holy energy, dealing heavy Holy damage and causing them to burn nearby allies — spread away from the group when marked." },
-    { title = "Gravity Bomb", flags = 16, spell = 63024,
-      body = "Traps a player in a gravitational field that explodes after several seconds, pulling in and damaging anyone nearby — move away from the raid before it detonates." },
-  },
-  [1641] = { -- The Assembly of Iron
-    { title = "Fusion Punch", flags = 1, spell = 61903,
-      body = "A heavy melee strike on the tank followed by a lingering Nature damage tick — cooldowns help smooth out the burst." },
-    { title = "Rune of Power", flags = 32, spell = 61974,
-      body = "Drops a rune zone on the ground that boosts the damage of anyone standing inside it, boss or player — the raid can use this deliberately during burn phases." },
-    { title = "Static Overload", flags = 128, spell = 61909,
-      body = "Charges a random player with electricity that pulses outward, damaging nearby allies — spread out when marked." },
-  },
-  [1642] = { -- Kologarn
-    { title = "Stone Grip", flags = 16, spell = 62166,
-      body = "Squeezes a player in his massive stone fist, dealing damage every second until the arm takes enough damage to force a release — focus the grabbing arm down quickly." },
-    { title = "Focused Eyebeams", flags = 16, spell = 63346,
-      body = "Tracks a target with twin laser beams from his eyes, dealing heavy Fire damage per second to anyone caught in the beam's path." },
-    { title = "Overhead Smash", flags = 1, spell = 62019,
-      body = "A heavy overhead slam on the tank that also reduces their armor with each stack, making later hits progressively worse." },
-  },
-  [1643] = { -- Auriaya
-    { title = "Sonic Screech", flags = 16, spell = 64688,
-      body = "A piercing frontal blast that splits heavy Physical damage among everyone it hits — avoid standing in front of her." },
-    { title = "Terrifying Screech", flags = 16, spell = 64386,
-      body = "A horrific roar that sends every nearby player fleeing in terror for several seconds." },
-    { title = "Feral Defender", flags = 32, spell = 64447,
-      body = "Summons a Feral Defender that channels a beam linking it to Auriaya, healing her while active — the beam must be broken or the defender killed to stop the drain." },
-  },
-  [1644] = { -- Hodir
-    { title = "Biting Cold", flags = 16, spell = 62038,
-      body = "A stacking frost debuff that builds the longer a player stands still — keep moving to avoid the damage climbing out of control." },
-    { title = "Flash Freeze", flags = 16, spell = 61968,
-      body = "Encases every exposed player and NPC in blocks of ice; sheltering in one of the room's warming snowdrifts blocks the effect entirely." },
-    { title = "Frozen Blows", flags = 16, spell = 62478,
-      body = "Infuses Hodir's weapon with frost, trading some physical damage for a large Frost damage component on every swing." },
-  },
-  [1645] = { -- Thorim
-    { title = "Chain Lightning", flags = 128, spell = 64363,
-      body = "Strikes a target with lightning that arcs on to several nearby allies for Nature damage." },
-    { title = "Lightning Charge", flags = 16, spell = 62466,
-      body = "Draws a beam of electricity from the arena's pillars, damaging anyone in the beam's path and empowering Thorim's attack power." },
-    { title = "Unbalancing Strike", flags = 1, spell = 62130,
-      body = "A heavy strike on the tank that also cuts their defense skill for several seconds, making follow-up attacks hit harder." },
-  },
-  [1646] = { -- Freya
-    { title = "Sunbeam", flags = 16, spell = 62623,
-      body = "Drops a pillar of light on a random target, dealing Nature damage and silencing anyone caught within it — step out of the beam quickly." },
-    { title = "Bright Waves", flags = 4, spell = 62626,
-      body = "Sends a wave of nature magic across the room that heals Freya's allied Elders or damages the raid depending on the fight's setup." },
-    { title = "Touch of Eonar", flags = 4, spell = 62528,
-      body = "Channels a large heal on Freya from a Lifebinder's Gift totem — interrupting or killing the source quickly denies the healing." },
-    { title = "Attuned Elders", flags = 32, spell = 0,
-      body = "Choosing to fight Freya's three Elder Nature Guardians alongside her (Ironbranch, Brightleaf, Stonebark) adds their own auras — more Elders means a longer, harder, but more rewarding fight." },
-  },
-  [1647] = { -- Mimiron
-    { title = "Proximity Mines", flags = 16, spell = 63297,
-      body = "Scatters mines across the floor that detonate for Fire damage when stepped on or walked near — watch your footing during his mobile phases." },
-    { title = "Plasma Blast", flags = 16, spell = 62997,
-      body = "Channels a beam of plasma at the tank, dealing heavy Fire damage per second for several seconds." },
-    { title = "Laser Barrage", flags = 16, spell = 63274,
-      body = "A rapid spinning laser sweep that deals heavy damage per second to anyone caught directly in its frontal path." },
-    { title = "Shock Blast", flags = 16, spell = 63631,
-      body = "After a visible cast, deals massive Nature damage to everyone within range — this phase punishes staying too close to the boss's platform." },
-  },
-  [1648] = { -- General Vezax
-    { title = "Aura of Despair", flags = 128, spell = 62692,
-      body = "Shuts off all passive and spell-based mana regeneration in the room while boosting his own physical attack speed — mana management becomes the core of the fight." },
-    { title = "Shadow Crash", flags = 16, spell = 62660,
-      body = "Fires a missile of dark energy at a location, leaving behind a pool that reduces spell costs and speeds up casting — standing in it deliberately can help mana-starved casters." },
-    { title = "Searing Flames", flags = 64, spell = 62661,
-      body = "A channeled blast of Fire damage that also strips armor from everyone nearby unless interrupted." },
-    { title = "Mark of the Faceless", flags = 512, spell = 63276,
-      body = "Siphons health from a random player and heals Vezax from nearby Saronite Vapors — killing the vapors before he can drain them limits the healing." },
-  },
-  [1649] = { -- Yogg-Saron
-    { title = "Brain Link", flags = 128, spell = 63802,
-      body = "Links two players with a psychic beam; if they drift more than 20 yards apart they both take heavy Shadow damage and lose Sanity — stay paired up close together." },
-    { title = "Malady of the Mind", flags = 256, spell = 63830,
-      body = "A psychic curse that deals Shadow damage and briefly stuns the target in horror before jumping to another nearby ally." },
-    { title = "Psychosis", flags = 128, spell = 65301,
-      body = "Blasts a target's mind with Shadow damage and drains a chunk of their Sanity — low Sanity eventually causes hallucinations and loss of control." },
-    { title = "Lunatic Gaze", flags = 16, spell = 64163,
-      body = "A dark visual wave from Yogg-Saron himself — looking directly at him during the cast deals Shadow damage and rapidly drains Sanity, so face away." },
-  },
   [1650] = { -- Algalon the Observer
     { title = "Quantum Strike", flags = 1, spell = 64412,
       body = "A precise strike on the tank that partially bypasses armor for high Physical damage." },
@@ -2169,9 +2104,265 @@ apply(WOTLK, FORCE)
 -- and gets English titles + bodies here, keyed by spellID (IDs checked against wowhead/tbc and the
 -- AzerothCore BT scripts). Every other "Section N" with a spell falls back to the client's own
 -- spell name via GetSpellInfo, so at least the header reads right.
+-- Ulduar is handled the same way: its retail tree still uses the 3.3.5 spells, so ULD (below) is
+-- GENERATED from the 3.3.5a client's own Spell.dbc (name + description with $-tokens resolved via
+-- SpellDuration/SpellRadius), plus a few hand-written bodies where the DBC text is empty or the
+-- value is script-computed (Icicle, Tidal Wave, Grounded, Proximity Mines, Hodir's Protective Gaze,
+-- Water, Flames, Nature Bomb, Frost Bomb, Potent Pheromones, Slag Imbued).
 
 local BT_ENCOUNTERS = { [1582]=true, [1583]=true, [1584]=true, [1585]=true, [1586]=true,
                         [1587]=true, [1588]=true, [1589]=true, [1590]=true }
+
+local ULD_ENCOUNTERS = { [1637]=true, [1638]=true, [1639]=true, [1640]=true, [1641]=true, [1642]=true, [1643]=true,
+                         [1644]=true, [1645]=true, [1646]=true, [1647]=true, [1648]=true, [1649]=true }
+
+local ULD_DESC = {
+  [759] = "Deep within the Storm Peaks lies Ulduar, an ancient titan city built to imprison the Old God Yogg-Saron. The prison has fallen: the titans' keepers have been corrupted, and the Old God's whispers grow louder with every passing day.",
+}
+
+-- [spellID] = { title, body } (GENERATED from Spell.dbc, see header above).
+local ULD = {
+  [5568] = { "Trample", "Inflicts normal damage plus additional damage to nearby enemies." },  -- XT-002 Deconstructor
+  [8374] = { "Arcing Smash", "Lashes out in a vicious arc, inflicting damage to enemies in a cone in front of the caster." },  -- XT-002 Deconstructor
+  [10966] = { "Uppercut", "Inflicts normal damage plus 50 to an enemy, knocking it back." },  -- XT-002 Deconstructor
+  [32323] = { "Charge", "Charges an enemy, inflicting normal damage plus 75 and stuns the opponent for 2 sec." },  -- Thorim
+  [33500] = { "Whirlwind", "Attacks nearby enemies in a whirlwind of steel that lasts 2 sec. and inflicts normal damage plus 50." },  -- Thorim
+  [35054] = { "Mortal Strike", "Inflicts 250% weapon damage and leaves the target wounded, reducing the effectiveness of any healing by 50% for 5 sec." },  -- Thorim
+  [38313] = { "Pummel", "Pummels an enemy for 15 damage and interrupts the spell being cast for 5 sec." },  -- Thorim
+  [42724] = { "Cleave", "Inflicts 150% of normal melee damage to an enemy and its nearest ally." },  -- Thorim
+  [45026] = { "Heroic Strike", "A strong attack that increases melee damage by 58 to 74 and causes a high amount of threat." },  -- Razorscale
+  [48639] = { "Hamstring", "Inflicts 50% weapon damage to an enemy, reducing its movement speed by 60% for 5 sec." },  -- Thorim
+  [57689] = { "Focused Anger", "Enrages the caster when hit by attacks and spells, increasing attack speed and damage dealt. Stacks." },  -- Yogg-Saron
+  [61869] = { "Overload", "Focuses all the caster's energy into a single ball of lightning. This ball grows for 6 sec until it finally explodes, dealing 20000 Nature damage to all enemies within 20 yards and knocking them down." },  -- The Assembly of Iron
+  [61879] = { "Chain Lightning", "Strikes an enemy with a lightning bolt that arcs to another nearby enemy. The spell affects up to 5 targets, causing Nature damage to each." },  -- The Assembly of Iron
+  [61887] = { "Lightning Tendrils", "Tendrils of lightning shoot out of the caster's chest, lifting them into the air. These lightning tendrils deal 3000 Nature damage to all enemies around the caster every second." },  -- The Assembly of Iron
+  [61888] = { "Overwhelming Power", "The target becomes overwhelmed with power increasing damage done by 200% and causes a meltdown after 35 sec." },  -- The Assembly of Iron
+  [61889] = { "Meltdown", "The target melts down killing themself and dealing 29250 to 30750 Nature damage to friendly units within 15 yards." },  -- The Assembly of Iron
+  [61890] = { "High Voltage", "Inflicts 1500 Nature damage every 3 sec." },  -- The Assembly of Iron
+  [61902] = { "Electrical Charge", "Increases damage done by 25%." },  -- The Assembly of Iron
+  [61903] = { "Fusion Punch", "An attack infused with energy that inflicts 18850 to 21150 Nature damage and an additional 15000 Nature damage per second." },  -- The Assembly of Iron
+  [61909] = { "Fireball", "Hurls a fiery ball that causes 3570 to 4830 Fire damage and an additional 1800 Fire damage over 6 sec." },  -- Hodir
+  [61915] = { "Lightning Whirl", "Spins around throwing off bolts of lightning at random enemy targets. Each bolt deals 3770 to 4230 Nature damage. Lasts 5 sec." },  -- The Assembly of Iron
+  [61920] = { "Supercharge", "Unleashes one last burst of energy as the caster dies, increasing all allies damage by 25% and granting them an additional ability." },  -- The Assembly of Iron
+  [61923] = { "Smite", "Inflicts Holy damage to an enemy." },  -- Hodir
+  [61924] = { "Lava Burst", "You hurl molten lava at the target, dealing 4250 to 5750 Fire damage." },  -- Hodir
+  [61968] = { "Flash Freeze", "Encases the target in a block of ice." },  -- Hodir
+  [62016] = { "Charge Orb", "Charges a nearby orb with electricity." },  -- Thorim
+  [62030] = { "Petrifying Breath", "Inflicts 14063 to 15937 Nature damage every 1 sec and increases damage taken by 20% for 8 sec." },  -- Kologarn
+  [62039] = { "Biting Cold", "Deals increasing periodic damage to stationary enemies.  Movement diminishes this effect." },  -- Hodir
+  [62042] = { "Stormhammer", "Throws a stormhammer, dealing 2451 to 2551 damage to an enemy, knocking down and stunning the target for 2 sec, and causing a deafening thunderclap to all enemies nearby the target." },  -- Thorim
+  [62054] = { "Lightning Blast", "Unleashes a large blast of lightning, dealing 9425 to 10575 Nature damage to all enemies within 30 yards of the caster but killing the caster in the process." },  -- The Assembly of Iron
+  [62130] = { "Unbalancing Strike", "Inflicts 200% weapon damage and leaves the target unbalanced, reducing their defense skill by 200 for 15 sec." },  -- Thorim
+  [62131] = { "Chain Lightning", "Strikes an enemy with a blast of lightning that inflicts 3700 to 4300 Nature damage. The bolt will arc to additional nearby enemies, inflicting 100% more Nature damage to each successive target." },  -- Thorim
+  [62269] = { "Rune of Death", "Summons a Rune of Death at a random enemy target's location. This rune deals 2750 Shadow damage every half-second to anyone within 13 yards of that location." },  -- The Assembly of Iron
+  [62273] = { "Rune of Summoning", "Creates a Rune of Summoning near a random enemy. This rune will periodically summon Lightning Elementals, which will rush towards random enemies and explode." },  -- The Assembly of Iron
+  [62274] = { "Shield of Runes", "Covers the caster in magic runes, absorbing up to 20000 damage. If 20000 damage is absorbed, this damage in converted into a powerful burst of energy, increasing the caster's damage by 50% for 15 sec." },  -- The Assembly of Iron
+  [62279] = { "Lightning Charge", "Absorbs a torrent of electrical energy, inflicting Nature damage to enemies in a cone between the caster and the power source, and increasing the caster's melee damage and attack speed by 15%, and Nature damage dealt by 10%." },  -- Thorim
+  [62286] = { "Tar", "Drops a pool of tar for 45 sec that slows the movement speed of enemies within 10 yards. Tar can be ignited. Lasts for 45 sec." },  -- Flame Leviathan
+  [62297] = { "Hodir's Fury", "Deals 150000 Frost damage to all nearby enemies, entombing them in ice." },  -- Flame Leviathan
+  [62299] = { "Speed Boost", "Fires the fuel injectors on the bike, increasing its speed by 100% for 5 sec." },  -- Flame Leviathan
+  [62306] = { "Hurl Boulder", "Hurls a massive boulder into the distance, dealing 27000 to 33000 damage to enemies within 8 yards of the explosion." },  -- Flame Leviathan
+  [62308] = { "Ram", "Rams any enemies in front of the demolisher, dealing 19000 to 21000 Damage and knocking them back. Also deals 2160 to 2640 siege damage to buildings." },  -- Flame Leviathan
+  [62320] = { "Aura of Celerity", "Increases nearby allies' melee, ranged, and casting speed by 20%." },  -- Thorim
+  [62322] = { "Runic Strike", "Strikes at an enemy with an electrified weapon, inflicting Nature damage equal to weapon damage plus 1000." },  -- Thorim
+  [62324] = { "Throw Passenger", "Launch a passenger into the distance.\n\n|cFFFFAA00\"We used to use Goblins for these sorts of things.\"|r" },  -- Flame Leviathan
+  [62326] = { "Low Blow", "Lands a cheap shot on an enemy, inflicting Physical damage and reducing the target's damage dealt by 3% for 20 sec." },  -- Thorim
+  [62338] = { "Runic Barrier", "A shield of runic power surrounds the caster, reducing all damage taken by 50% and inflicting 2000 Arcane damage to attackers." },  -- Thorim
+  [62339] = { "Smash", "Deals 37000 to 43000 Physical damage to all enemies within a 10 yard cone in front of the caster." },  -- Thorim
+  [62345] = { "Ram", "Rams any enemies in front of the demolisher, dealing 22501 to 27501 Damage and knocking them back. Also deals 2850 to 3150 siege damage to buildings." },  -- Flame Leviathan
+  [62346] = { "Steam Rush", "Put the steam engine into overdrive for a short duration, rushing forward, dealing siege damage and knocking back enemies." },  -- Flame Leviathan
+  [62358] = { "Fire Cannon", "Fires a cannon blast." },  -- Flame Leviathan
+  [62359] = { "Anti-Air Rocket", "Fires an explosive missile that explodes on contact with air targets." },  -- Flame Leviathan
+  [62373] = { "Molten", "The caster becomes Molten, increasing haste by 100%. In addition, Flames errupt out from the caster every second, dealing 1885 to 2115 Fire damage to enemies within 7 yards." },  -- Ignis the Furnace Master
+  [62374] = { "Pursued", "Causes the machine to re-evaluate his primary target." },  -- Flame Leviathan
+  [62375] = { "Gathering Speed", "Increases movement speed" },  -- Flame Leviathan
+  [62376] = { "Battering Ram", "Rams the target, dealing damage and knocking it forward." },  -- Flame Leviathan
+  [62382] = { "Brittle", "The cold water causes molten Iron Constructs to rapidly solidify, rendering them unable to act. In addition, if they are dealt more than 5000 damage during this state, they will shatter, dealing 18850 to 21150 damage to all enemies in a 10 yard radius." },  -- Ignis the Furnace Master
+  [62385] = { "Brightleaf's Essence", "The essence of Elder Brightleaf increases Magic damage dealt by Freya and her Allies of Nature by 50%." },  -- Freya
+  [62386] = { "Stonebark's Essence", "The essence of Elder Stonebark increases physical damage dealt by Freya by 50%." },  -- Freya
+  [62387] = { "Ironbranch's Essence", "The essence of Elder Ironbranch increases Physical damage dealt by Allies of Nature by 50%." },  -- Freya
+  [62396] = { "Flame Vents", "Inflicts 3000 Fire damage to enemies around the caster." },  -- Flame Leviathan
+  [62400] = { "Missile Barrage", "Fires a salvo of missiles into the air. These select a random nearby enemy target and slam into them, dealing 3770 to 4230 damage." },  -- Flame Leviathan
+  [62402] = { "Searing Flame", "Inflicts Fire damage to an enemy." },  -- Flame Leviathan
+  [62411] = { "Stomp", "Inflicts 8313 to 10687 Physical damage to nearby enemies and knocks them back." },  -- Thorim
+  [62418] = { "Impale", "Deals a vicious attack that causes the target to bleed profusely until healed past 90% of its maximum health.  Deals 1750 damage every 2 sec. for 60 sec or until removed via healing." },  -- Thorim
+  [62420] = { "Shield Smash", "Inflicts 7400 to 8600 Physical damage to an enemy, stunning it for 3 sec." },  -- Thorim
+  [62437] = { "Ground Tremor", "Deals 5250 to 6750 Physical damage to enemies within 50000 yards, interrupting any spells being cast for 8 sec." },  -- Freya
+  [62441] = { "Renew", "Heals a friendly target for 13650 to 14350 per 3 sec. for 15 sec." },  -- Thorim
+  [62442] = { "Greater Heal", "Calls upon Holy magic to heal an ally." },  -- Thorim
+  [62443] = { "Holy Smite", "Smites an enemy, inflicting 7650 to 9350 Holy damage." },  -- Thorim
+  [62445] = { "Runic Lightning", "Strikes an enemy with a blast of runic lightning, inflicting 7875 to 10125 Nature damage." },  -- Thorim
+  [62446] = { "Runic Mending", "Heals an ally for 18500 to 21500, then heals for an additional 6000 every 1 sec. for 15 sec." },  -- Thorim
+  [62451] = { "Unstable Energy", "Inflicts 4875 to 5125 Nature damage every 1 sec to enemies within 4 yards for 10 sec." },  -- Freya
+  [62460] = { "Icicle", "Icicles fall from the ceiling, inflicting Frost damage to players beneath them and knocking them back." },  -- Hodir
+  [62463] = { "Snowdrift", "A snowdrift formed when Snowpacked Icicles shatter." },  -- Hodir
+  [62465] = { "Runic Smash", "Deals 9425 to 10575 Fire damage to nearby enemies." },  -- Thorim
+  [62469] = { "Freeze", "Inflicts Frost damage to nearby enemies, immobilizing them for up to 10 sec." },  -- Hodir
+  [62470] = { "Deafening Thunder", "Inflicts 4625 to 5375 Nature damage to enemies standing in close proximity to a Stormhammer strike, increasing spell casting times by 75% for 8 sec." },  -- Thorim
+  [62471] = { "Increased Speed", "Injects liquid pyrite into the engines, increasing movement speed by 100%. Lasts 20 sec." },  -- Flame Leviathan
+  [62475] = { "Systems Shutdown", "Systems overloaded, damage taken increased by 50%." },  -- Flame Leviathan
+  [62478] = { "Frozen Blows", "Physical damage reduced by 70%, but attacks deal 31062 additional Frost damage. In addition, all enemies suffer 4000 Frost damage every 2 sec. Lasts 20 sec." },  -- Hodir
+  [62479] = { "Grab Crate", "Use your hook and chain to grab the targeted crate." },  -- Flame Leviathan
+  [62490] = { "Hurl Pyrite Barrel", "Hurls an orb of blue pyrite into the distance, dealing damage, but consumes ammo." },  -- Flame Leviathan
+  [62519] = { "Attuned to Nature", "Increases healing received by 8%." },  -- Freya
+  [62522] = { "Electroshock", "Shocks all targets within a 25 yard cone in front of the caster.  It also interrupts spellcasting and prevents any spell in that school from being cast for 4 sec." },  -- Flame Leviathan
+  [62526] = { "Rune Detonation", "Immobilizes a target with a runic ward that detonates after 4 sec to inflict 11250 to 13750 Fire damage around the target." },  -- Thorim
+  [62528] = { "Touch of Eonar", "The pressence of the Lifebinder heals Freya for 6000 health every 1 sec." },  -- Freya
+  [62529] = { "Runic Shield", "Surrounds the caster with a runic barrier, absorbing 120000 magical damage and reducing all Physical damage taken by 50%." },  -- Thorim
+  [62532] = { "Conservator's Grip", "The grip of the Protector prevents attacking and casting spells." },  -- Freya
+  [62541] = { "Potent Pheromones", "The Potent Pheromones ward off the Conservator's Grip." },  -- Freya
+  [62572] = { "Lifebinder's Gift Trigger Missile", "Summons Lifebinder's Gift." },  -- Freya
+  [62576] = { "Blizzard", "A rain of ice moves around the room, dealing 2188 to 2812 Frost damage every 1 sec. for 10 sec." },  -- Thorim
+  [62580] = { "Frostbolt Volley", "Inflicts Frost damage to nearby enemies, reducing their movement speed for 4 sec." },  -- Thorim
+  [62584] = { "Lifebinder's Gift", "Eonar's Gift heals Freya and all of her minions for 30% of their health." },  -- Freya
+  [62589] = { "Nature's Fury", "Infects an enemy for 10 sec., causing it to inflict Nature damage to its nearby allies every 2 sec." },  -- Freya
+  [62597] = { "Frost Nova", "Inflicts 7069 to 7931 Frost damage to nearby enemies, immobilizing them for up to 6 sec." },  -- Thorim
+  [62598] = { "Detonate", "The Detonate inflicts 4163 to 4837 Fire damage to enemies within 15 yards." },  -- Freya
+  [62608] = { "Flame Lash", "The Lasher inflicts Fire damage equal to 150% of their melee damage." },  -- Freya
+  [62613] = { "Charge", "Charges an enemy, inflicting 4625 to 5375 Physical damage and knocking the enemy back." },  -- Thorim
+  [62623] = { "Sunbeam", "Inflicts 5088 to 5912 Nature damage to enemies within 8 yards of the target." },  -- Freya
+  [62634] = { "Mortar", "Fires a miniature explosive blast, dealing Fire damage to all enemies in the target area." },  -- Flame Leviathan
+  [62648] = { "Lightning Lash", "Strikes an enemy with a lightning bolt that arcs to another nearby enemy. The spell affects up to 3 targets, inflicting greater Nature damage to each successive target." },  -- Freya
+  [62649] = { "Stormbolt", "Inflicts 6013 to 6987 damage to an enemy." },  -- Freya
+  [62650] = { "Fortitude of Frost", "Increases damage done by 10% and reduces damage taken from all sources by 20%." },  -- Yogg-Saron
+  [62653] = { "Tidal Wave", "The Ancient Water Spirit surges forward through enemies in a line." },  -- Freya
+  [62660] = { "Shadow Crash", "Fires a missile towards a random target. When this missile lands, it deals 11310 to 12690 Shadow damage to all enemies within 10 yards of that location." },  -- General Vezax
+  [62661] = { "Searing Flames", "Deals 13875 to 16125 Fire damage to all enemies within 100 yards, superheating their armor and reducing its ability to protect them by 75% for 10 sec." },  -- General Vezax
+  [62662] = { "Surge of Darkness", "Empowers the caster with dark might, increasing physical damage by 100% but reducing movement speed by 55%, for 10 sec." },  -- General Vezax
+  [62663] = { "Hardened Bark", "Attacks made against the Lasher trigger the protective bark to grow, increasing damage and slowing move speed. Stacks." },  -- Freya
+  [62670] = { "Resilience of Nature", "Increases all damage done by 10% and healing received from all sources by 20%." },  -- Yogg-Saron
+  [62671] = { "Speed of Invention", "Increases all damage done by 10% and movement speed by 20%." },  -- Yogg-Saron
+  [62678] = { "Summon Allies of Nature", "Summons allies of Freya to assist in the battle to protect Ulduar." },  -- Freya
+  [62680] = { "Flame Jets", "Stomps the ground causing geysers of flame to errupt under all enemies. These geysers deal 5655 to 6345 Fire damage, knocking the targets into the air and interrupting any spells being cast for 6 sec. In addition, the targets take 1000 Fire damage per second for 6 sec." },  -- Ignis the Furnace Master
+  [62692] = { "Aura of Despair", "Prevents mana regeneration from nearly all natural sources.  Aspect of the Viper, Judgements of the Wise, Shamanistic Rage, and Spiritual Attunement remain at least partially effective. Also reduces melee attack speed by 20%." },  -- General Vezax
+  [62702] = { "Fury of the Storm", "Increases all damage done by 10% and total health by 20%." },  -- Yogg-Saron
+  [62717] = { "Slag Pot", "Charges and grabs a random enemy target, tossing them into the caster's slag pot. The target is unable to attack the caster and takes 4500 Fire damage every second for 10 sec. If the target survives, they are imbued with the magical slag, increasing their haste by 100% for 10 sec." },  -- Ignis the Furnace Master
+  [62776] = { "Tympanic Tantrum", "Deals 10% damage every 1 sec for 8 sec. Nearby enemies are also dazed for the duration." },  -- XT-002 Deconstructor
+  [62793] = { "Wrath", "Blasts an enemy with lightning, inflicting Nature damage." },  -- Hodir
+  [62794] = { "Stun Self", "Once enough harpoons strike her, Razorscale is pulled to the ground and stunned for a short time, leaving her open to attack." },  -- Razorscale
+  [62796] = { "Fireball", "Inflicts Fire damage to an enemy." },  -- Razorscale
+  [62807] = { "Starlight", "Envelops a location in starlight for 60 sec, increasing attack and casting speed of friendly units within it." },  -- Hodir
+  [62809] = { "Great Heal", "Calls upon Holy magic to heal all nearby allies." },  -- Hodir
+  [62823] = { "Conjure Toasty Fire", "Conjures a Toasty Fire nearby that warms friendly units. Toasty fire can be extinguished by falling ice or Flash Freeze." },  -- Hodir
+  [62832] = { "Scrap Repair", "Consumes the scrapbot, repairing 1% of total health." },  -- XT-002 Deconstructor
+  [62834] = { "Boom", "Explodes on death, dealing Fire damage to all nearby units." },  -- XT-002 Deconstructor
+  [62861] = { "Iron Roots", "The grip of the Iron Roots inflicts 5850 to 6150 Nature damage every 2 sec and roots the target until freed. If the Iron Roots surrounding the targets are killed, the target will be released." },  -- Freya
+  [62906] = { "Freya's Ward", "Deals 13500 to 16500 Natures damage to all nearby enemies and summons guardians of nature to surround the enemy." },  -- Flame Leviathan
+  [62910] = { "Mimiron's Inferno", "Deals 150000 Fire damage to all nearby enemies and leaves a flaming blaze behind." },  -- Flame Leviathan
+  [62912] = { "Thorim's Hammer", "Deals Stormstrike damage to all enemies nearby. Additional damage is taken if directly under the impact location." },  -- Flame Leviathan
+  [62942] = { "Runic Fortification", "Fortifies nearby allies." },  -- Thorim
+  [62974] = { "Sonic Horn", "Sends a wave of force in front of the motorcycle, causing 6300 to 7700 damage to all enemy targets within 35 yards in a frontal cone." },  -- Flame Leviathan
+  [62997] = { "Plasma Blast", "A stream of plasma errupts from the cannon, dealing 17000 Spellfire damage per second for 6 sec. This effect cannot be resisted." },  -- Mimiron
+  [63016] = { "Proximity Mines", "Leviathan Mk II drops a ring of proximity mines around itself. Each mine explodes when a player comes near, inflicting Fire damage to nearby players." },  -- Mimiron
+  [63018] = { "Searing Light", "Charges the target with divine energy, causing them to sear nearby allies for 9 sec." },  -- XT-002 Deconstructor
+  [63024] = { "Gravity Bomb", "Charges the target with dark energy, causing them to explode and pull in nearby allies after 9 sec." },  -- XT-002 Deconstructor
+  [63030] = { "Boil Ominously", "Ominous Clouds begin to boil ominously when players stray too close." },  -- Yogg-Saron
+  [63038] = { "Dark Volley", "Hurls missiles of dark magic, inflicting Shadow damage and wounding nearby enemies, reducing the effectiveness of any healing by 25% for 10 sec." },  -- Yogg-Saron
+  [63041] = { "Rocket Strike", "Launches a rocket towards a random enemy. Once the rocket reaches the destination, it deals 5000000 Fire damage to all enemies within 3 yards." },  -- Mimiron
+  [63050] = { "Sanity", "Indicates your overall level of Sanity. If Sanity reaches zero your mind will be permanently under the control of Yogg-Saron." },  -- Yogg-Saron
+  [63134] = { "Sara's Blessing", "Heals a friendly target for 27000 to 33000, but causes 60000 Shadow damage over 20 sec." },  -- Yogg-Saron
+  [63138] = { "Sara's Fervor", "Increases a friendly target's damage by 20%, but also increases damage taken by the target by 100%. Lasts 15 sec." },  -- Yogg-Saron
+  [63147] = { "Sara's Anger", "Inflicts 12500 Shadow damage every 3 sec, but increases Physical damage done by 12000. Lasts 12 sec." },  -- Yogg-Saron
+  [63236] = { "Devouring Flame", "Spits a Lava Bomb at an enemy, inflicting Fire damage." },  -- Razorscale
+  [63276] = { "Mark of the Faceless", "Inflicts an ancient malediction on a target, siphoning 5000 health every 1 sec. from enemies near the target, for 10 sec." },  -- General Vezax
+  [63277] = { "Shadow Crash", "Fires a shadow missile at a target, dealing 11310 to 12690 Shadow damage to all enemies near the impact point and knocking them away.  After impact, leaves an energy field that lingers for 20 sec, increasing magical damage dealt by 100%, increasing casting speed by 100%, reducing healing done by 75%, and reducing mana costs by 75%." },  -- General Vezax
+  [63293] = { "P3Wx2 Laser Barrage", "Spins up the dual cannons for 4 sec before unleashing a spray of lasers in a random direction, dealing 20000 Spellfire damage every 0.2 sec to all enemies caught inside. Lasts 10 sec." },  -- Mimiron
+  [63305] = { "Grim Reprisal", "All attacks against you cause 60% of the damage taken to the attacker as well." },  -- Yogg-Saron
+  [63322] = { "Saronite Vapors", "Converts life force into pure mana energy." },  -- General Vezax
+  [63355] = { "Crunch Armor", "Decreases Armor by 20% for 6 sec." },  -- Kologarn
+  [63356] = { "Overhead Smash", "The massive attack Inflicts Physical damage and decreases armor by 20% for 6 sec." },  -- Kologarn
+  [63364] = { "Saronite Barrier", "Creates a saronite barrier, reducing all damage taken by 99%." },  -- General Vezax
+  [63387] = { "Rapid Burst", "Unleashes a series of short plasma bursts towards a random enemy, dealing 1414 to 1586 Spellfire damage per burst for a total of 6 bursts over 3 sec." },  -- Mimiron
+  [63420] = { "Profound Darkness", "Inflicts 750 damage to all enemies, and increases Shadow damage taken by 10% per application." },  -- General Vezax
+  [63474] = { "Scorch", "Fires a jet of flame, burning all enemies in front of the caster within 30 yards, dealing 3770 to 4230 Fire damage every half-second for 3 sec. Additionally, the ground is scorched by this effect causing it to catch on fire, dealing 3016 to 3384 Fire damage every second to all enemies within 13 yards. Iron Constructs within this radius will begin to heat up, eventually becoming molten." },  -- Ignis the Furnace Master
+  [63475] = { "Scorch", "Fires a jet of flame, burning all enemies in front of the caster within 30 yards, dealing 3770 to 4230 Fire damage every half-second for 3 sec. Additionally, the ground is scorched by this effect causing it to catch on fire, dealing 3016 to 3384 Fire damage every second to all enemies within 13 yards. Iron Constructs within this radius will begin to heat up, eventually becoming molten." },  -- Ignis the Furnace Master
+  [63494] = { "Static Disruption", "Deals 7000 Nature damage to enemies in an area and increases Nature damage taken by 75% for 20 sec." },  -- The Assembly of Iron
+  [63499] = { "Dispel Magic", "Dispels magic on an ally, removing 1 harmful spell." },  -- Hodir
+  [63536] = { "Slag Imbued", "A player who survives the Slag Pot is imbued with the magical slag, increasing their haste by 100% for 10 sec." },  -- Ignis the Furnace Master
+  [63631] = { "Shock Blast", "Deals 100000 Nature damage to all enemies within 15 yards." },  -- Mimiron
+  [63666] = { "Napalm Shell", "Fires a shell filled with napalm at a random enemy target. The shell explodes upon impact, dealing 7540 to 8460 Fire damage instantly and an additional 32000 over 8 sec. This effect attempts to target enemies over 15 yards away if possible." },  -- Mimiron
+  [63677] = { "Heat Wave", "Fires out a blast of heat, dealing 1885 to 2115 Fire damage instantly and an additional 10000 Fire damage over 5 sec to all enemies." },  -- Mimiron
+  [63689] = { "Plasma Ball", "Builds up a ball of plasma and fires it at a target, dealing 9425 to 10575 Spellfire damage." },  -- Mimiron
+  [63783] = { "Shockwave", "The shockwave from the massive arm sweep inflicts 8788 to 10212 Nature damage." },  -- Kologarn
+  [63795] = { "Psychosis", "Inflicts 7500 Shadow damage. Also reduces Sanity by 9%." },  -- Yogg-Saron
+  [63801] = { "Bomb Bot", "Sacrifices the caster and deals 23563 to 26437 Fire damage to all enemies within 5 yards." },  -- Mimiron
+  [63802] = { "Brain Link", "Links the brains of two enemy targets. Afflicted targets suffer 3000 Shadow damage and lose 2% Sanity every 1 sec. whenever they are more than 20 yards apart." },  -- Yogg-Saron
+  [63808] = { "Whirlwind", "Attacks nearby enemies in a whirlwind of steel that lasts 4 sec. and inflicts normal damage plus 300." },  -- Razorscale
+  [63815] = { "Fireball", "Inflicts Fire damage to an enemy." },  -- Razorscale
+  [63830] = { "Malady of the Mind", "Inflicts 5000 Shadow damage and causes the enemy target to run in horror for 4 sec, then attempts to jump to another enemy within 10 yds. Also reduces Sanity by 3%." },  -- Yogg-Saron
+  [63849] = { "Exposed Heart", "The heart of the XT-002 is exposed, leaving it vulnerable." },  -- XT-002 Deconstructor
+  [63891] = { "Death Ray", "Unleashes four streams of deadly energy that destroy any enemy targets they touch." },  -- Yogg-Saron
+  [63976] = { "Focused Eyebeam", "Inflicts 3238 to 3762 Arcane damage to enemies within 3 yards." },  -- Kologarn
+  [63978] = { "Stone Nova", "The Stone Nova inflicts 5550 to 6450 Physical damage to targets within 10 yards of the caster increasing damage taken by 5% for 10 sec.\nStacks." },  -- Kologarn
+  [64004] = { "Stone Shout", "Hurls a jagged rock shard, inflicting 707 to 793 Physical damage to any enemies within 50000 yards of the target." },  -- Kologarn
+  [64021] = { "Flame Breath", "Inflicts 17500 to 22500 Fire damage to enemies in a cone in front of the caster." },  -- Razorscale
+  [64059] = { "Induce Madness", "Drives all nearby targets insane, reducing Sanity by 100%." },  -- Yogg-Saron
+  [64062] = { "Battle Shout", "Increases the damage of nearby party members by 100% and attack speed by 20% for 30 sec." },  -- Razorscale
+  [64125] = { "Squeeze", "Grabs a nearby enemy and squeezes the life out of them, inflicting 6000 Physical damage every second." },  -- Yogg-Saron
+  [64145] = { "Diminish Power", "Weakens enemy units in a large area around the caster, reducing the damage they do by 20%.  Channeled." },  -- Yogg-Saron
+  [64147] = { "Crush", "Crushes enemy targets along the path of the tentacle's attack, dealing 15200 to 16800 Physical damage to affected units." },  -- Yogg-Saron
+  [64151] = { "Whirling Trip", "Attacks the target with a spinning strike, knocking down and stunning them for 2 sec and inflicting increased weapon damage." },  -- Thorim
+  [64152] = { "Draining Poison", "Inflicts 21000 Nature damage to an enemy and drains 21000 Mana over 18 sec." },  -- Yogg-Saron
+  [64153] = { "Black Plague", "Infects an enemy target with the plague, causing it to periodically retch uncontrollably." },  -- Yogg-Saron
+  [64156] = { "Apathy", "Reduces the attack and casting speeds of an enemy target by 60% and slows its movement by 60%.  Lasts 20 sec." },  -- Yogg-Saron
+  [64157] = { "Curse of Doom", "Dooms the target, inflicting 20000 Shadow damage after 12 sec." },  -- Yogg-Saron
+  [64163] = { "Lunatic Gaze", "Looking into the maw of madness unhinges your mind, inflicting 5700 to 6300 Shadow damage and reducing Sanity by 4% every 1 sec. for as long as you are facing the caster." },  -- Yogg-Saron
+  [64168] = { "Lunatic Gaze", "Looking into the laughing skull unhinges your mind, inflicting 1750 Shadow damage and reducing Sanity by 2% every 1 sec. for as long as you are facing the caster." },  -- Yogg-Saron
+  [64169] = { "Sanity Well", "Standing in the well brings you back to your senses, regenerating 20% Sanity every 2 sec. Damage done is reduced by 50% while you remain in the well." },  -- Yogg-Saron
+  [64171] = { "Titanic Storm", "Channels a powerful storm of titan energy that periodically strikes at enemy targets with bolts of lightning strong enough to destroy weakened immortal creatures." },  -- Yogg-Saron
+  [64174] = { "Hodir's Protective Gaze", "Allows Hodir to save a friendly target who sustains fatal damage by encasing them in a nearly impenetrable block of ice. Hodir must rest after performing this action." },  -- Yogg-Saron
+  [64189] = { "Deafening Roar", "Deals 7600 to 8400 physical damage and silences enemies for 4 sec." },  -- Yogg-Saron
+  [64203] = { "Void Zone", "Summon a Void Zone that deals Shadow damage to enemies that stand within it." },  -- XT-002 Deconstructor
+  [64210] = { "Life Spark", "Summon a Life Spark that deals damage to nearby enemies." },  -- XT-002 Deconstructor
+  [64227] = { "Static Charged", "Deals Nature damage to all enemies within 500 yards every 3 sec." },  -- XT-002 Deconstructor
+  [64290] = { "Stone Grip", "Squeezes the life out of the target, stunning it and inflicting 2925 to 3075 Physical damage every 1 sec until Kologarn's Arm sustains 100,000 damage." },  -- Kologarn
+  [64320] = { "Rune of Power", "Summons a Rune of Power under a random friendly target. This rune increases damage by 50% of all friendly and enemy targets within 5 yards. Lasts 0.8 sec." },  -- The Assembly of Iron
+  [64348] = { "Hand Pulse", "Fires a pulse of energy towards a random enemy, causing  4242 to 4758 Spellfire damage to all enemies in a cone facing the target enemy." },  -- Mimiron
+  [64381] = { "Strength of the Pack", "The presence of other members of the pack increases damage done by 30% to all members of the pack within 10 yards." },  -- Auriaya
+  [64383] = { "Self Repair", "Heals the caster for 50% of their total health. This is an automatic process that is triggered when the caster reaches low health. If all three parts are destroyed before any can repair themselves, the repair process will be interrupted and the caster will be permanently destroyed." },  -- Mimiron
+  [64386] = { "Terrifying Screech", "The screech strikes fear into the hearts of all nearby enemies, causing them to flee in horror for 3 sec." },  -- Auriaya
+  [64389] = { "Sentinel Blast", "A massive blast that inflicts 3500 Shadow damage and increases Shadow damage taken by 100% for 5 sec." },  -- Auriaya
+  [64396] = { "Guardian Swarm", "Targets a player to be assaulted by the Guardian Swarm." },  -- Auriaya
+  [64414] = { "Load into Catapult", "Load yourself into the catapult arm, using yourself as ammunition." },  -- Flame Leviathan
+  [64422] = { "Sonic Screech", "A Sonic Shockwave that deals 60125 to 69875 Physical damage to all enemies in its path.  The Shockwave damage is split between all targets in its path." },  -- Auriaya
+  [64444] = { "Magnetic Core", "Deploying this magnet under the Aerial Command Unit will temporarily bring it to the ground and disable it. While it remains disabled, it will take an additional 50% damage from all sources." },  -- Mimiron
+  [64455] = { "Feral Essence", "Each essence increases the damage dealt by the Feral Defender by 50%.  The Feral Defender can revive itself at the cost of one of its Feral Essences." },  -- Auriaya
+  [64459] = { "Seeping Feral Essence", "The Seeping Essence of the Feral Defender Inflicts 4500 Shadow damage every 1 sec." },  -- Auriaya
+  [64465] = { "Shadow Beacon", "The target becomes a beacon for Yogg-Saron's Empowering Shadows." },  -- Yogg-Saron
+  [64468] = { "Empowering Shadows", "Empowers friendly units within 20 yds. of the target, causing them to regenerate 225000 Health over 20 sec." },  -- Yogg-Saron
+  [64473] = { "Strength of the Creator", "Damage increased by 20%." },  -- Ignis the Furnace Master
+  [64478] = { "Feral Pounce", "The Feral Defender pounces the target stunning them for 4 sec and inflicting Shadow damage every 1 sec." },  -- Auriaya
+  [64482] = { "Tower of Life", "The charged orbital defenses provide the Leviathan with additional power. Health increased. Damage from fire reduced." },  -- Flame Leviathan
+  [64496] = { "Feral Rush", "Charges an enemy, dealing Shadow damage and interrupting spell cast for 6 sec." },  -- Auriaya
+  [64503] = { "Water", "Moving a Molten Iron Construct into the water cools it instantly, leaving it Brittle so a heavy hit can shatter it." },  -- Ignis the Furnace Master
+  [64528] = { "Melt Ice", "Attempts to melt a nearby Flash Freeze, inflicting Fire damage equal to 100% of its total health over 10 sec." },  -- Hodir
+  [64561] = { "Flames", "Fires spread across the floor, inflicting Fire damage to players standing in them. Frost Bombs and Flame Suppressant put them out." },  -- Mimiron
+  [64570] = { "Flame Suppressant", "Sprays Flame Suppressant into the air, coating the room and dousing all flames. In addition, any enemies affected will have their cast speed slowed by 50% for 8 sec." },  -- Mimiron
+  [64606] = { "Nature Bomb", "Nature Bombs sprout around players and explode after a short time, inflicting Nature damage to players nearby." },  -- Freya
+  [64616] = { "Deafening Siren", "Silences all enemies within 10 yards of the caster." },  -- Mimiron
+  [64619] = { "Water Spray", "Shoots a powerful cone of water that douses any flames within 15 yards, and deals 18850 to 21150 Frost damage and knocks back any enemies caught in the spray." },  -- Mimiron
+  [64627] = { "Frost Bomb", "A Frost Bomb lands near the flames and explodes after a few seconds, putting out nearby fires and inflicting Frost damage to players close by." },  -- Mimiron
+  [64660] = { "First Aid Kit", "Heals your passenger fully over 4 sec." },  -- Flame Leviathan
+  [64666] = { "Savage Pounce", "A savage pounce that inflicts 2775 to 3225 Physical damage and an additional 2313 to 2687 Physical damage every 1 sec for 5 sec." },  -- Auriaya
+  [64668] = { "Magnetic Field", "Projects a magnetic field towards the target, locking them in place. In addition, the target will take an extra 30% damage from all sources. Lasts 6 sec." },  -- Mimiron
+  [64677] = { "Shield Generator", "Activates the shield generator on the Siege Engine, absorbing a limited amount of Physical, Fire, Frost and Arcane damage taken for 5 sec." },  -- Flame Leviathan
+  [64696] = { "Lightning Bolt", "Blasts an enemy with lightning, inflicting Nature damage." },  -- Razorscale
+  [64757] = { "Stormstrike", "Instantly attack with both weapons.  In addition, the next 2 sources of Nature damage dealt to the target are increased by 20%.  Lasts 12 sec." },  -- Razorscale
+  [64759] = { "Chain Lightning", "Strikes an enemy with a lightning bolt that arcs to another nearby enemy. The spell affects up to 5 targets, inflicting greater Nature damage to each successive target." },  -- Razorscale
+  [64771] = { "Fuse Armor", "Reduces the armor, attack and movement speed of an enemy by 20% for 20 sec." },  -- Razorscale
+  [64979] = { "Anti-Air Rocket", "Fires an explosive missile that explodes on contact with air targets." },  -- Flame Leviathan
+  [65075] = { "Tower of Flames", "The charged orbital defenses provide the Leviathan with additional power. Health and Fire damage increased." },  -- Flame Leviathan
+  [65076] = { "Tower of Storms", "The charged orbital defenses provide the Leviathan with additional power. Health and damage increased." },  -- Flame Leviathan
+  [65077] = { "Tower of Frost", "The charged orbital defenses provide the Leviathan with additional power. Health increased. Nearby enemies snared." },  -- Flame Leviathan
+  [65101] = { "Emergency Mode", "Activates a heightened response mode in emergency situations, increasing damage and health by 25%." },  -- Mimiron
+  [65134] = { "Storm Power", "Charges a nearby friendly target with lightning, increasing critical strike damage by 135% for 30 sec." },  -- Hodir
+  [65210] = { "Destabilization Matrix", "Channels a beam of titan energy that destabalizes the molecular structure of certain Saronite based creatures, reducing attack speed by 100% and casting speed by 300%. Lasts 30 sec." },  -- Yogg-Saron
+  [65280] = { "Singed", "Singes the enemy, inflicting 3000 Fire damage and increasing damage taken from magical spells and effects by 2% for 25 sec. Stacks up to 30 times." },  -- Hodir
+  [65294] = { "Empowered", "Empowers an Immortal Guardian, increasing the damage it deals when its health value is high." },  -- Yogg-Saron
+  [65667] = { "Heat", "Blasts all nearby Iron Constructs with intense heat, increasing their movement speed by 5 and haste by 5. This effect stacks up to 10 times. If this effect stacks to 10, the affected Iron Construct will become Molten." },  -- Ignis the Furnace Master
+  [65737] = { "Heartbreak", "The heart of the XT-002 Deconstructor has been severed, removing the combat limitations of the XT-002 Deconstructor.  Damage increased by 15%. Health increased by 50%." },  -- XT-002 Deconstructor
+  [67372] = { "Grab Pyrite", "Use your hook and chain to grab the targeted crate." },  -- Flame Leviathan
+}
 
 local BT_DESC = {
   [751]  = "Once a sacred temple of the draenei, the Black Temple fell to the orcish Shadow Council and later to Illidan Stormrage, who rules Outland from its spire. Akama and the Ashtongue Deathsworn have opened its gates to those bold enough to challenge the Betrayer.",
@@ -2304,17 +2495,20 @@ do
   local data = EJ.ej.DATA
   local function placeholder(t) return t == nil or t == "" or t:match("^Section %d+$") end
   for _, inst in ipairs(data and data.instances or {}) do
-    if BT_DESC[inst.id] and (inst.desc or "") == "" then inst.desc = BT_DESC[inst.id] end
+    local idesc = BT_DESC[inst.id] or ULD_DESC[inst.id]
+    if idesc and (inst.desc or "") == "" then inst.desc = idesc end
     for _, enc in ipairs(inst.encounters or {}) do
       local isBT = BT_ENCOUNTERS[enc.id]
       if isBT and BT_DESC[enc.id] and (enc.desc or "") == "" then enc.desc = BT_DESC[enc.id] end
+      local texts = (isBT and BT) or (ULD_ENCOUNTERS[enc.id] and ULD)
       for _, s in ipairs(enc.sections or {}) do
-        if s.spell and s.spell > 0 and placeholder(s.title) then
-          local e = isBT and BT[s.spell]
+        local ph = placeholder(s.title)
+        if s.spell and s.spell > 0 and (ph or (s.body or "") == "") then
+          local e = texts and texts[s.spell]
           if e then
-            s.title = e[1]
+            if ph then s.title = e[1] end
             if (s.body or "") == "" then s.body = e[2] end
-          else
+          elseif ph then
             local name = GetSpellInfo and GetSpellInfo(s.spell)
             if name then s.title = name end
           end
