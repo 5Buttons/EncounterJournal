@@ -37,10 +37,8 @@ Open the journal with the book button on the micro menu, `/ej`, or the key bindi
 | `/ej skin classic\|dragonflight` | Wotlk or DragonUI look (reloads the UI) |
 | `/ej faction auto\|all` | only your faction's bosses and loot (default), or both |
 
-## To-do
+## Known issues: 
 
-- **Model viewer:** the Model tab is disabled for now. Havent found a way to reliable load models. Pretty sure its not possible without modifying the client 
+- **Model viewer:** the Model tab is disabled. Havent found a way to reliable load models. Pretty sure its not possible without modifying the client 
   
-- **Upper Blackrock Spire:** bosses and loot are in; ability sections, boss lore and portraits are
-   missing
 
